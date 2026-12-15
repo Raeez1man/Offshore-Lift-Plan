@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Daily Needs promo (Bahasa Melayu), 1080x1920</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Poppins:wght@500;600;700&family=Caveat:wght@700&display=block">
+<script src="timeline.js"></script>
+<style>
+  :root { --bg:#143f35; --gold:#e9ab3b; --orange:#e4572e; --cream:#f6efe2; --chip:#22584a; }
+  html,body { margin:0; width:1080px; height:1920px; overflow:hidden; background:var(--bg); }
+  body { font-family:'Poppins',sans-serif; color:#fff; position:relative; }
+  .abs { position:absolute; }
+  .serif { font-family:'Fraunces',serif; font-weight:800; letter-spacing:-.5px; }
+  .hand { font-family:'Caveat',cursive; font-weight:700; }
+  #dots { inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 2px, transparent 2.5px); background-size:40px 40px; }
+  #glow1 { width:1000px; height:1000px; border-radius:50%; left:-420px; top:1100px; background:radial-gradient(rgba(233,171,59,.15), rgba(233,171,59,0) 70%); }
+  #glow2 { width:800px; height:800px; border-radius:50%; right:-300px; top:-300px; background:radial-gradient(rgba(228,87,46,.22), rgba(228,87,46,0) 70%); }
+  #brand { left:60px; top:66px; font-size:32px; font-weight:600; color:rgba(255,255,255,.88); display:flex; align-items:center; gap:14px; }
+  #brand b { width:16px; height:16px; border-radius:50%; background:var(--gold); }
+  #count { right:60px; top:46px; width:96px; height:96px; }
+  #countTxt { right:60px; top:46px; width:96px; height:96px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:700; }
+  #hdrLine { left:60px; right:60px; top:160px; height:2px; background:rgba(255,255,255,.12); }
+  .scene { position:absolute; inset:0; opacity:0; }
+  .label { left:70px; top:196px; font-size:28px; font-weight:700; letter-spacing:6px; color:var(--gold); }
+  .title { left:70px; right:70px; top:240px; font-size:80px; line-height:1.07; }
+  .w { display:inline-block; white-space:pre; padding:0 .06em; margin:0 -.06em; }
+  .hl { background-image:linear-gradient(rgba(233,171,59,.6), rgba(233,171,59,.6)); background-repeat:no-repeat; background-position:0 88%; background-size:0% 42%; border-radius:4px; }
+  .stage { left:0; top:0; width:1080px; height:1920px; perspective:1700px; perspective-origin:50% 40%; }
+  .card { left:110px; top:536px; width:860px; height:484px; border-radius:22px; background-size:cover; background-position:center; }
+  .coin { width:170px; height:170px; border-radius:50%; background:var(--gold); color:var(--bg); display:flex; align-items:center; justify-content:center; font-size:64px; box-shadow:0 14px 30px rgba(0,0,0,.35); left:850px; top:478px; }
+  .chips { left:70px; top:1215px; width:600px; }
+  .chip { display:table; padding:13px 28px; margin-bottom:14px; border-radius:40px; background:var(--chip); font-size:30px; font-weight:600; white-space:nowrap; opacity:0; }
+  .chip i { font-style:normal; color:var(--gold); margin-right:12px; }
+  .tchip { display:inline-block; padding:11px 26px; margin:0 12px 14px 0; border-radius:40px; background:var(--chip); font-size:30px; font-weight:600; opacity:0; }
+  .foot { left:70px; width:900px; top:1520px; }
+  .ringcard { width:440px; height:248px; left:320px; top:660px; border-radius:14px; background-size:cover; background-position:center; box-shadow:0 18px 40px rgba(0,0,0,.4); }
+  .gcover { width:220px; height:124px; border-radius:12px; background-size:cover; background-position:center; box-shadow:0 12px 28px rgba(0,0,0,.4); opacity:0; }
+  .badge { width:50px; height:50px; border-radius:50%; background:var(--gold); color:var(--bg); font-weight:700; font-size:28px; display:flex; align-items:center; justify-content:center; position:absolute; left:-14px; top:-16px; }
+  #sub { left:60px; right:60px; top:1084px; height:96px; display:flex; align-items:center; justify-content:center; }
+  #subIn { max-width:960px; padding:14px 30px; border-radius:22px; background:rgba(0,0,0,.42); font-size:40px; font-weight:600; text-align:center; line-height:1.2; }
+  #subIn .sw { opacity:.35; } #subIn .sw.on { opacity:1; }
+  #url { left:70px; top:1700px; font-size:30px; font-weight:600; color:rgba(255,255,255,.55); }
+  #bar { left:0; bottom:0; height:12px; background:var(--gold); }
+  .handdot { width:40px; height:40px; border-radius:50%; background:var(--cream); border:3px solid #d8cfbd; box-sizing:border-box; }
+  .pointer { width:0; height:0; border-top:15px solid transparent; border-bottom:15px solid transparent; border-left:36px solid var(--cream); position:absolute; left:36px; top:2px; transform-origin:-16px 15px; filter:drop-shadow(0 0 6px rgba(233,171,59,.9)); }
+</style>
+</head>
+<body>
+<div id="dots" class="abs"></div><div id="glow1" class="abs"></div><div id="glow2" class="abs"></div>
+<div id="brand" class="abs"><b></b>Daily Needs · Gumroad</div>
+<svg id="count" class="abs" viewBox="0 0 96 96"><circle cx="48" cy="48" r="41" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="7"/><circle id="ring" cx="48" cy="48" r="41" fill="none" stroke="#e9ab3b" stroke-width="7" stroke-linecap="round" transform="rotate(-90 48 48)" stroke-dasharray="257.6" stroke-dashoffset="257.6"/></svg>
+<div id="countTxt" class="abs"></div>
+<div id="hdrLine" class="abs"></div>
+<div id="scenes"></div>
+<div id="sub" class="abs"><div id="subIn"></div></div>
+<div id="url" class="abs">dailyneeds11.gumroad.com</div>
+
+<!-- Robot: floating body, no joints or legs; hands are separate floating mitts -->
+<div id="shadow" class="abs" style="width:130px; height:20px; border-radius:50%; background:rgba(0,0,0,.35)"></div>
+<div id="robotWrap" class="abs" style="width:200px; height:230px">
+  <svg id="robot" class="abs" width="200" height="230" viewBox="0 0 200 230" style="overflow:visible">
+    <g id="flame"><ellipse cx="100" cy="190" rx="20" ry="26" fill="#e4572e" opacity=".85"/><ellipse cx="100" cy="184" rx="11" ry="16" fill="#f7d27a"/></g>
+    <line x1="100" y1="22" x2="100" y2="44" stroke="#cfc6b4" stroke-width="5" stroke-linecap="round"/>
+    <circle id="ant" cx="100" cy="18" r="9" fill="#e9ab3b"/>
+    <rect x="44" y="42" width="112" height="92" rx="34" fill="#f6efe2"/>
+    <rect x="58" y="56" width="84" height="62" rx="22" fill="#143f35"/>
+    <g id="eyes"><ellipse cx="82" cy="80" rx="9" ry="11" fill="#e9ab3b"/><ellipse cx="118" cy="80" rx="9" ry="11" fill="#e9ab3b"/></g>
+    <path id="smile" d="M88 101 Q100 109 112 101" stroke="#e9ab3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <ellipse id="mouth" cx="100" cy="103" rx="11" ry="4" fill="#e9ab3b"/>
+    <rect x="62" y="132" width="76" height="44" rx="20" fill="#e8dfcd"/>
+    <circle cx="100" cy="154" r="9" fill="#e4572e"/>
+  </svg>
+</div>
+<div id="handL" class="abs handdot"><div class="pointer" id="ptrL"></div></div>
+<div id="handR" class="abs handdot"><div class="pointer" id="ptrR"></div></div>
+<div id="bar" class="abs"></div>
+
+<script>
+const TL = window.TIMELINE, D = TL.duration, FPS = TL.fps;
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = x => Math.pow(clamp(x), 3);
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const $ = id => document.getElementById(id);
+const host = $('scenes');
+function el(parent, cls, style, html) { const d = document.createElement('div'); d.className = 'abs ' + (cls || ''); if (style) d.style.cssText = style; if (html != null) d.innerHTML = html; parent.appendChild(d); return d; }
+const beat = (sc, role) => sc.beats.find(b => b.role === role);
+
+// ---------- build every scene ----------
+const S = TL.scenes.map((sc, i) => {
+  const root = el(host, 'scene'); const o = { sc, root, words: [], anims: [] };
+  if (sc.label) el(root, 'label', '', sc.label);
+  // title, revealed word by word over the hook beat (or the scene's first second)
+  const title = el(root, 'serif title', sc.kind === 'cta' ? 'top:220px; font-size:92px' : '');
+  const hb = beat(sc, 'hook') || (sc.kind === 'cta' ? beat(sc, 'point') : null);
+  const t0 = hb ? hb.start : sc.start + 0.3, t1 = hb ? hb.end : sc.start + 1.4;
+  let hl = false; const parts = sc.title.split(' ');
+  parts.forEach((raw, k) => {
+    let w = raw; if (w.startsWith('==')) { hl = true; w = w.slice(2); }
+    const close = w.endsWith('=='); if (close) w = w.slice(0, -2);
+    const s = document.createElement('span'); s.className = 'w' + (hl ? ' hl' : ''); s.textContent = w;
+    title.appendChild(s); title.appendChild(document.createTextNode(' '));
+    o.words.push({ el:s, t: t0 + (t1 - t0) * k / parts.length, hl, ht: t1 + 0.1 });
+    if (close) hl = false;
+  });
+  const stage = el(root, 'stage');
+  if (sc.kind === 'product') {
+    o.card = el(stage, 'card'); o.card.style.backgroundImage = `url(covers/${sc.img}.png)`;
+    o.coin = el(root, 'coin serif', 'opacity:0', sc.price);
+    const pb = beat(sc, 'price'); o.priceT = pb ? pb.start : sc.end - 1.5;
+    o.foot = el(root, 'foot');
+    o.foot.innerHTML = `<div class="serif" style="font-size:52px; line-height:1.08; color:var(--cream)">${sc.name}</div><div style="margin-top:10px; font-size:30px; font-weight:600; color:var(--gold)">${sc.price} · muat turun segera</div>`;
+    const nb = beat(sc, 'name'); o.footT = nb ? nb.start : sc.start + 2;
+    o.point = [nb ? nb.start : sc.start + 2, (pb ? pb.end : sc.end - 0.6) + 0.3];
+    o.target = [430, 1010];
+  } else if (sc.kind === 'intro') {
+    o.ring = ['payday','business','cashflow','freshgrad','interview','ramadan','startagain'].map(c => { const d = el(stage, 'ringcard'); d.style.backgroundImage = `url(covers/${c}.png)`; return d; });
+    const pb = beat(sc, 'point'); o.point = [pb.start, pb.end + 0.3]; o.target = [470, 930];
+    o.foot = el(root, 'foot', '', `<div class="serif" style="font-size:52px; color:var(--cream)">Daily Needs</div><div class="hand" style="margin-top:6px; font-size:56px; color:var(--gold)">7 buku kerja & spreadsheet · dari $5</div>`);
+    o.footT = pb.start;
+  } else {
+    o.grid = ['payday','business','cashflow','freshgrad','interview','ramadan','startagain'].map((c, k) => {
+      const col = k % 4, row = Math.floor(k / 4);
+      const d = el(root, 'gcover', `left:${70 + col * 240 + (row ? 120 : 0)}px; top:${590 + row * 175}px; background-image:url(covers/${c}.png)`);
+      const b = document.createElement('div'); b.className = 'badge'; b.textContent = k + 2; d.appendChild(b); return d;
+    });
+    const pb = beat(sc, 'point'); o.point = [pb.start, pb.end + 0.4]; o.target = [520, 900];
+    o.foot = el(root, 'foot', '', `<div class="serif" style="font-size:52px; color:var(--cream)">Komen di bawah.</div><div style="margin-top:10px; font-size:30px; font-weight:600; color:var(--gold)">${sc.link}</div>`);
+    o.footT = (beat(sc, 'talk') || pb).start;
+  }
+  // chips: appear when spoken; a chip with no spoken line follows the one before it
+  const box = el(root, 'chips');
+  o.chips = sc.chips.map((c, k) => {
+    const d = document.createElement('div');
+    if (sc.kind === 'intro') { d.className = 'tchip'; d.textContent = c; }
+    else { d.className = 'chip'; d.innerHTML = `<i>✓</i>${c}`; }
+    box.appendChild(d); return d;
+  });
+  o.chipT = sc.chips.map((c, k) => {
+    if (sc.kind === 'intro') return sc.beats[0].start + 0.6 + k * 0.22;
+    const b = beat(sc, 'chip' + k); return b ? b.start : null;
+  });
+  for (let k = 0; k < o.chipT.length; k++) if (o.chipT[k] == null) { const prev = beat(sc, 'chip' + (k - 1)); o.chipT[k] = (prev ? prev.end : o.chipT[k - 1] + 0.5) + 0.3; }
+  return o;
+});
+window.CHIP_TIMES = S.flatMap(o => o.chipT);   // for the sound effects
+
+// ---------- robot ----------
+const REST = [840, 1330];          // centre of the robot when resting
+function robotX(t) {
+  if (t < 1.0) return -160 + (REST[0] + 160) * ease(t / 1.0);
+  if (t > D - 1.0) return REST[0] + (1300 - REST[0]) * easeIn((t - (D - 1.0)) / 1.0);
+  return REST[0] + Math.sin(t * 0.8) * 6;
+}
+function pointWeight(t) {
+  let w = 0;
+  for (const o of S) { const [a, b] = o.point; w = Math.max(w, Math.min(smooth((t - a) / 0.35), smooth((b - t) / 0.35))); }
+  return w;
+}
+function activeTarget(t) { let best = S[0]; for (const o of S) if (t >= o.sc.start) best = o; return best.target; }
+function renderRobot(t) {
+  const x = robotX(t), v = (robotX(t + 1/60) - robotX(t - 1/60)) * 30;
+  const bob = Math.sin(t * 2 * Math.PI * 0.5) * 10, y = REST[1] + bob;
+  const p = pointWeight(t), tg = activeTarget(t);
+  let dx = tg[0] - x, dy = tg[1] - y; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+  const tilt = clamp(v / 1600, -1, 1) * 14 + p * dx * 9;
+  $('robotWrap').style.transform = `translate(${x - 100}px, ${y - 120}px)`;
+  $('robot').style.transformOrigin = '100px 120px'; $('robot').style.transform = `rotate(${tilt}deg)`;
+  $('shadow').style.transform = `translate(${x - 65}px, ${REST[1] + 128}px) scale(${1 - bob / 70})`; $('shadow').style.opacity = 0.32 - bob / 80;
+  // eyes look at the book while pointing; blink every 3.4 s
+  const blink = (t % 3.4) < 0.12 ? 0.15 : 1;
+  $('eyes').setAttribute('transform', `translate(${p * dx * 6} ${p * dy * 6}) translate(0 80) scale(1 ${blink}) translate(0 -80)`);
+  // mouth follows the voice
+  const m = TL.mouth[Math.min(TL.mouth.length - 1, Math.floor(t * FPS))] || 0;
+  $('mouth').setAttribute('ry', (2 + m * 9).toFixed(1)); $('mouth').style.opacity = m > 0.08 ? 1 : 0; $('smile').style.opacity = m > 0.08 ? 0 : 1;
+  // hands: resting beside the body, the nearer hand floats out towards the book when pointing
+  const hb = Math.sin(t * 2 * Math.PI * 0.5 - 0.9) * 7;
+  const restL = [x - 78, y + 18 + hb], restR = [x + 78, y + 18 + hb];
+  const reach = 140, ptX = x + dx * reach, ptY = Math.max(1262, y + dy * reach);
+  const tap = Math.max(0, Math.sin(t * 7)) * 10 * p;                      // small tapping motion towards the book
+  const L = [restL[0] + (ptX - restL[0]) * p + dx * tap, restL[1] + (ptY - restL[1]) * p + Math.min(0, dy * tap)];
+  $('handL').style.transform = `translate(${L[0] - 20}px, ${L[1] - 20}px) scale(${1 + 0.2 * p})`;
+  $('handR').style.transform = `translate(${restR[0] - 20}px, ${restR[1] - 20 - p * 6}px)`;
+  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  $('ptrL').style.opacity = p; $('ptrL').style.transform = `rotate(${ang}deg) scale(${0.5 + 0.5 * p})`;
+  $('ptrR').style.opacity = 0;
+  const f = 1 + Math.sin(t * 40) * 0.08 + clamp(Math.abs(v) / 1500) * 0.35;
+  $('flame').setAttribute('transform', `translate(100 168) scale(${f * 0.9} ${f}) translate(-100 -168)`);
+  $('ant').setAttribute('cy', 18 + Math.sin(t * 5) * 1.5);
+  return p;
+}
+
+// ---------- frame ----------
+window.render = function (t) {
+  let cur = 0;
+  S.forEach((o, i) => {
+    const { sc, root } = o;
+    const vis = Math.min(ease((t - sc.start) / 0.35), ease((sc.end - t) / 0.35));
+    const out = t > sc.end - 0.35 ? 1 - vis : 0;
+    root.style.opacity = clamp(vis);
+    root.style.transform = `translateX(${t < sc.start + 0.35 ? (1 - vis) * 40 : -out * 40}px)`;
+    if (t >= sc.start) cur = i;
+    if (vis <= 0) return;
+    o.words.forEach(w => { const k = ease((t - w.t) / 0.25); w.el.style.opacity = k; w.el.style.transform = `translateY(${(1 - k) * 22}px)`; if (w.hl) w.el.style.backgroundSize = `${ease((t - w.ht) / 0.3) * 100}% 42%`; });
+    const local = t - sc.start;
+    if (o.card) {
+      const k = ease((local - 0.15) / 0.9), sway = Math.sin(t * 1.1) * 4;
+      o.card.style.transform = `translateZ(${(1 - k) * -500}px) rotateY(${(1 - k) * -45 - 8 + sway}deg) rotateX(${5 + Math.cos(t) * 2}deg)`;
+      o.card.style.opacity = clamp(local / 0.2);
+      const p = Math.min(smooth((t - o.point[0]) / 0.35), smooth((o.point[1] - t) / 0.35));
+      o.card.style.boxShadow = `0 26px 54px rgba(0,0,0,.45), 0 0 0 ${p * 8}px rgba(233,171,59,${0.85 * p}), 0 0 ${p * 60}px rgba(233,171,59,${0.5 * p})`;
+      const ck = ease((t - o.priceT) / 0.7);
+      o.coin.style.opacity = clamp((t - o.priceT) / 0.2); o.coin.style.transform = `perspective(700px) rotateY(${(1 - ck) * 540}deg) scale(${0.7 + 0.3 * ck})`;
+    }
+    if (o.ring) o.ring.forEach((c, k) => {
+      const a = -t * 36 + k * 360 / o.ring.length, pk = ease((local - 0.2 - k * 0.08) / 0.6);
+      c.style.transform = `translateY(${120 - (1 - pk) * 60}px) translateZ(-620px) rotateY(${a}deg) translateZ(640px)`;
+      const p = Math.min(smooth((t - o.point[0]) / 0.35), smooth((o.point[1] - t) / 0.35));
+      c.style.opacity = pk; c.style.boxShadow = `0 18px 40px rgba(0,0,0,.4), 0 0 0 ${p * 6}px rgba(233,171,59,${0.8 * p})`;
+    });
+    if (o.grid) o.grid.forEach((c, k) => { const pk = ease((local - 0.3 - k * 0.15) / 0.45); c.style.opacity = clamp((local - 0.3 - k * 0.15) / 0.25); c.style.transform = `scale(${0.7 + 0.3 * pk})`;
+      const p = Math.min(smooth((t - o.point[0]) / 0.35), smooth((o.point[1] - t) / 0.35)); c.style.boxShadow = `0 12px 28px rgba(0,0,0,.4), 0 0 0 ${p * 5}px rgba(233,171,59,${0.8 * p})`; });
+    o.chips.forEach((c, k) => { const ck = ease((t - o.chipT[k]) / 0.4); c.style.opacity = clamp((t - o.chipT[k]) / 0.25);
+      c.style.transform = sc.kind === 'intro' ? `scale(${0.75 + 0.25 * ck})` : `translateX(${(1 - ck) * -40}px)`; });
+    const fk = ease((t - o.footT) / 0.5); o.foot.style.opacity = clamp((t - o.footT) / 0.3); o.foot.style.transform = `translateY(${(1 - fk) * 30}px)`;
+  });
+  // subtitles: the line being spoken, word by word
+  let line = null;
+  for (const o of S) for (const b of o.sc.beats) if (t >= b.start - 0.05 && t <= b.end + 0.25) line = b;
+  const sub = $('subIn');
+  if (line) {
+    if (sub.dataset.k !== line.show + line.start) { sub.dataset.k = line.show + line.start; sub.innerHTML = line.show.split(' ').map(w => `<span class="sw">${w}</span>`).join(' '); }
+    const ws = [...sub.children], k = clamp((t - line.start) / (line.end - line.start));
+    ws.forEach((w, i) => w.classList.toggle('on', i <= k * ws.length));
+    sub.style.opacity = Math.min(ease((t - line.start + 0.05) / 0.12), ease((line.end + 0.25 - t) / 0.12));
+  } else sub.style.opacity = 0;
+  renderRobot(t);
+  // header counter
+  const sc = S[cur].sc, p = clamp((t - sc.start) / (sc.end - sc.start));
+  $('ring').setAttribute('stroke-dashoffset', 257.6 * (1 - p));
+  $('countTxt').textContent = `${cur + 1}/${S.length}`;
+  $('bar').style.width = `${t / D * 100}%`;
+  $('url').style.opacity = S[cur].sc.kind === 'cta' ? clamp(1 - (t - S[cur].sc.start) / 0.3) : 1;
+  $('glow1').style.transform = `translate(${Math.sin(t * .4) * 30}px, ${Math.cos(t * .3) * 30}px)`;
+};
+window.DURATION = D;
+if (!location.search.includes('still')) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % D); requestAnimationFrame(loop); })(); } else render(0);
+</script>
+</body>
+</html>
