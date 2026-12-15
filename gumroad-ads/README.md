@@ -1,0 +1,12 @@
+# Gumroad ads
+
+Short vertical ads (1080x1920) for the Daily Needs Gumroad shop, made with code: free, no editing app needed.
+
+- `payday-sorted/`: the first ad. `script.md` is the plan and caption, `ad.html` is the video, `payday-sorted-ad.mp4` is the finished file.
+- `render.cjs`: turns an `ad.html` into an MP4.
+
+To make a new ad, copy the `payday-sorted` folder, change the text and cover image in `ad.html`, then ask Claude to render it:
+
+    node gumroad-ads/render.cjs gumroad-ads/<folder>/ad.html gumroad-ads/<folder>/<name>.mp4
+
+Open `ad.html` in a browser to preview it playing.
