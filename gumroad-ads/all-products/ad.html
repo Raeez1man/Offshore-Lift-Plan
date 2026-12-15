@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Needs shop ad, all products, 1080x1920</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Poppins:wght@500;600;700&display=block">
+<style>
+  html,body { margin:0; width:1080px; height:1920px; overflow:hidden; }
+  body { font-family:'Poppins',sans-serif; position:relative; background:#143f35; }
+  .serif { font-family:'Fraunces',serif; font-weight:800; letter-spacing:-1px; }
+  .layer { position:absolute; inset:0; }
+  .stage { position:absolute; inset:0; perspective:1600px; perspective-origin:50% 45%; }
+  .p3d { transform-style:preserve-3d; position:absolute; }
+  /* thick 3D card: front face + 4 edges */
+  .card { width:900px; height:506px; left:90px; top:0; }
+  .card .face { position:absolute; inset:0; border-radius:20px; background-size:cover; background-position:center; backface-visibility:hidden; }
+  .card .edge { position:absolute; background:#0b0b0b; }
+  .card .er { width:26px; height:100%; right:-13px; transform:rotateY(90deg); }
+  .card .el { width:26px; height:100%; left:-13px; transform:rotateY(-90deg); }
+  .card .et { height:26px; width:100%; top:-13px; transform:rotateX(90deg); }
+  .card .eb { height:26px; width:100%; bottom:-13px; transform:rotateX(-90deg); }
+  .card .back { position:absolute; inset:0; border-radius:20px; transform:translateZ(-13px) rotateY(180deg); background:#0b0b0b; }
+  .card .face { transform:translateZ(13px); }
+  .shadow { position:absolute; left:190px; width:700px; height:90px; border-radius:50%; background:radial-gradient(rgba(0,0,0,.45), rgba(0,0,0,0) 70%); }
+  .ringcard { width:560px; height:315px; left:260px; top:600px; border-radius:14px; background-size:cover; background-position:center; box-shadow:0 20px 50px rgba(0,0,0,.4); }
+  .txt { position:absolute; left:80px; right:80px; }
+  .label { font-size:34px; font-weight:700; letter-spacing:6px; }
+  .hook { font-size:104px; line-height:1.04; }
+  .chip { display:table; padding:16px 34px; margin:0 0 16px 0; border-radius:60px; font-size:42px; font-weight:600; }
+  .price { position:absolute; width:230px; height:230px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:84px; font-weight:800; font-family:'Fraunces',serif; right:70px; box-shadow:0 18px 40px rgba(0,0,0,.35); }
+  .dot { position:absolute; width:22px; height:22px; border-radius:5px; }
+  .progress { position:absolute; left:0; bottom:0; height:12px; }
+</style>
+</head>
+<body>
+  <div class="layer" id="bg"></div>
+  <div class="stage" id="particles"></div>
+
+  <!-- Intro: 7 covers on a spinning 3D ring -->
+  <div class="layer" id="intro">
+    <div class="txt serif" id="introTop" style="top:200px; font-size:112px; line-height:1.02; color:#fff">Pick the one<br><span style="color:#e9ab3b">you need.</span></div>
+    <div class="stage"><div class="p3d" id="ring" style="left:0; top:0; width:1080px; height:1920px"></div></div>
+    <div class="txt" id="introBottom" style="top:1200px; color:#fff; font-size:50px; font-weight:600; line-height:1.35">Money · Jobs · Ramadan<br>and starting again.<br><span style="color:#e9ab3b">7 printables from $5</span></div>
+  </div>
+
+  <!-- One product scene, filled from data each frame -->
+  <div class="layer" id="prod">
+    <div class="txt label" id="pLabel" style="top:150px"></div>
+    <div class="txt serif hook" id="pHook" style="top:215px"></div>
+    <div class="stage"><div class="p3d card" id="pCard" style="top:640px">
+      <div class="back"></div><div class="edge er"></div><div class="edge el"></div><div class="edge et"></div><div class="edge eb"></div>
+      <div class="face" id="pFace"></div>
+    </div></div>
+    <div class="shadow" id="pShadow" style="top:1170px"></div>
+    <div class="price" id="pPrice" style="top:520px"></div>
+    <div class="txt" style="top:1270px"><div class="label" id="pInsideLbl" style="font-size:30px; margin-bottom:22px">WHAT'S INSIDE</div><div id="pChips"></div></div>
+  </div>
+
+  <!-- Outro -->
+  <div class="layer" id="outro">
+    <div class="stage"><div class="p3d" id="ring2" style="left:0; top:0; width:1080px; height:1920px"></div></div>
+    <div class="txt serif" style="top:230px; font-size:150px; line-height:.98; color:#fff">Daily<br><span style="color:#e9ab3b">Needs.</span></div>
+    <div class="txt" style="top:1190px; color:#fff; font-size:50px; font-weight:600; line-height:1.4">Printable workbooks and<br>spreadsheets, from $5.<br><span style="color:#e9ab3b">Instant download.</span></div>
+    <div class="txt" id="cta" style="top:1500px; color:#fff; font-size:74px; font-weight:700">Link in bio  →</div>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+<script>
+// ---- content: every hook and chip comes from the product's own Gumroad page ----
+const P = [
+  { img:'payday',    label:'MONEY',   hook:'Salary gone before<br>the month ends?', name:'Payday Sorted', price:'$5',
+    chips:['4-step payday plan','Debt planner','10K savings challenge'], bg:'#143f35', fg:'#ffffff', ac:'#e9ab3b', chip:'#22584a' },
+  { img:'business',  label:'SMALL BUSINESS', hook:'Who owes you money?<br>Where does it go?', name:'Business Starter Kit', price:'$12',
+    chips:['Invoice template','Expenses tracker','Profit & loss'], bg:'#12100c', fg:'#ffffff', ac:'#d9b46a', chip:'#2a251d' },
+  { img:'cashflow',  label:'SMALL BUSINESS', hook:'Making sales but<br>still short on cash?', name:'Cash Flow Rescue', price:'$25',
+    chips:['13-week cash forecast','7 scripts for late payers','Cash flow spreadsheet'], bg:'#14120f', fg:'#ffffff', ac:'#c9a25a', chip:'#2b2620' },
+  { img:'freshgrad', label:'FIRST JOB', hook:'Applied everywhere.<br>No replies?', name:'The Fresh Grad Job-Hunt Playbook', price:'$5',
+    chips:['30-day job-hunt plan','Sample CV','30 interview answers'], bg:'#1b2a4a', fg:'#ffffff', ac:'#f2b53a', chip:'#2a3b63' },
+  { img:'interview', label:'INTERVIEW', hook:'Got the interview<br>invite. Now what?', name:'The Next Step After the Interview Invitation', price:'$11',
+    chips:['72-hour prep plan','50 questions decoded','20+ email templates'], bg:'#0f3640', fg:'#ffffff', ac:'#e8b84a', chip:'#1b4b57' },
+  { img:'ramadan',   label:'RAMADAN 1448H', hook:'Ramadan starts<br>around 8 February.', name:'Ramadan Planner 2027 · Malay + English', price:'$5',
+    chips:['30 daily pages','Quran khatam tracker','Sahur & iftar meal plan'], bg:'#1f5e57', fg:'#ffffff', ac:'#f0cd6a', chip:'#2b7268' },
+  { img:'startagain',label:'STARTING AGAIN', hook:'When everyone leaves,<br>start again.', name:'When Everyone Leaves, Start Again', price:'$7',
+    chips:['5-stage plan','Bad Day Rescue page','30-day tracker'], bg:'#eee5f1', fg:'#3d3157', ac:'#6e5a86', chip:'#ddd0e6' },
+];
+const INTRO = 3.5, SEG = 6.5, OUTRO = 4.5;
+const DURATION = INTRO + P.length * SEG + OUTRO;   // 53 s
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = x => Math.pow(clamp(x), 3);
+const mix = (a,b,k) => a + (b - a) * k;
+const $ = id => document.getElementById(id);
+
+// rings of covers (intro + outro)
+function buildRing(el) {
+  P.forEach((p, i) => { const d = document.createElement('div'); d.className = 'p3d ringcard'; d.style.backgroundImage = `url(covers/${p.img}.png)`; el.appendChild(d); });
+  return [...el.children];
+}
+const ring1 = buildRing($('ring')), ring2 = buildRing($('ring2'));
+function drawRing(cards, angle, radius, y) {
+  cards.forEach((c, i) => {
+    const a = angle + i * 360 / cards.length;
+    c.style.transform = `translateY(${y}px) translateZ(-600px) rotateY(${a}deg) translateZ(${radius}px) rotateX(-4deg)`;
+  });
+}
+// floating 3D particles
+const parts = [];
+for (let i = 0; i < 26; i++) {
+  const d = document.createElement('div'); d.className = 'dot p3d';
+  $('particles').appendChild(d);
+  parts.push({ el:d, x: (i * 397) % 1080, y: (i * 733) % 1920, z: -600 + (i * 211) % 900, s: 0.4 + (i % 5) * 0.15, r: i * 37 });
+}
+
+function hexMix(c1, c2, k) {
+  const a = c1.match(/\w\w/g).map(h => parseInt(h,16)), b = c2.match(/\w\w/g).map(h => parseInt(h,16));
+  return '#' + a.map((v,i) => Math.round(mix(v, b[i], k)).toString(16).padStart(2,'0')).join('');
+}
+
+let lastSeg = -1;
+function fillProduct(i) {
+  const p = P[i];
+  $('pLabel').textContent = p.label; $('pHook').innerHTML = p.hook; 
+  $('pFace').style.backgroundImage = `url(covers/${p.img}.png)`;
+  $('pPrice').textContent = p.price;
+  $('pChips').innerHTML = p.chips.map(c => `<span class="chip">${c}</span>`).join('');
+  [$('pLabel'), $('pInsideLbl')].forEach(e => e.style.color = p.ac);
+  $('pHook').style.color = p.fg;
+  $('pPrice').style.background = p.ac; $('pPrice').style.color = p.bg;
+  [...$('pChips').children].forEach(c => { c.style.background = p.chip; c.style.color = p.fg; });
+}
+
+window.render = function (t) {
+  // background colour: blend between scenes
+  let bg = P[0].bg, accent = '#e9ab3b';
+  const k = (t - INTRO) / SEG, i = Math.floor(k);
+  if (t >= INTRO && i < P.length) {
+    const f = k - i, nxt = P[Math.min(i + 1, P.length - 1)];
+    bg = f > 0.94 && i < P.length - 1 ? hexMix(P[i].bg.slice(1), nxt.bg.slice(1), (f - 0.94) / 0.06) : P[i].bg;
+    accent = P[i].ac;
+  } else if (t >= INTRO + P.length * SEG) {
+    bg = hexMix(P[P.length-1].bg.slice(1), '143f35', ease((t - INTRO - P.length * SEG) / 0.4));
+  }
+  $('bg').style.background = bg;
+  $('progress').style.width = (t / DURATION * 100) + '%'; $('progress').style.background = accent;
+
+  // particles drift in 3D
+  parts.forEach(p => {
+    const y = ((p.y - t * 60 * p.s) % 1920 + 1920) % 1920;
+    p.el.style.transform = `translate3d(${p.x + Math.sin(t * .7 + p.r) * 30}px, ${y}px, ${p.z}px) rotateX(${t * 90 + p.r}deg) rotateY(${t * 70 + p.r}deg)`;
+    p.el.style.background = accent; p.el.style.opacity = 0.35;
+  });
+
+  // intro
+  const io = Math.min(ease(t / 0.4), ease((INTRO - t) / 0.4));
+  $('intro').style.opacity = t < INTRO ? io : 0;
+  drawRing(ring1, -t * 40, 640, 140);
+  $('introTop').style.transform = `translateY(${(1 - ease(t / 0.6)) * 40}px)`;
+  $('introBottom').style.opacity = ease((t - 0.6) / 0.5);
+
+  // products
+  const inProd = t >= INTRO && i < P.length;
+  $('prod').style.opacity = inProd ? 1 : 0;
+  if (inProd) {
+    if (i !== lastSeg) { fillProduct(i); lastSeg = i; }
+    const s = (t - INTRO) - i * SEG;              // seconds into this product
+    const inK = ease(s / 0.9), outK = easeIn((s - (SEG - 0.55)) / 0.55);
+    // hook text
+    const h = ease((s - 0.1) / 0.45);
+    $('pLabel').style.opacity = h * (1 - outK); $('pHook').style.opacity = h * (1 - outK);
+    $('pHook').style.transform = `translateY(${(1 - h) * 50}px)`;
+    // 3D card: flies in spinning, sways, flies out
+    const ry = mix(-110, -14, inK) + Math.sin(s * 1.3) * 6 + outK * 120;
+    const rx = mix(25, 7, inK) + Math.cos(s * 1.1) * 3;
+    const tz = mix(-900, 0, inK) + outK * -700 + Math.sin(s * 1.6) * 20;
+    const ty = Math.sin(s * 1.8) * 12;
+    $('pCard').style.transform = `translate3d(0, ${ty}px, ${tz}px) rotateY(${ry}deg) rotateX(${rx}deg)`;
+    $('pCard').style.opacity = clamp(s / 0.15) * (1 - outK);
+    $('pShadow').style.opacity = inK * (1 - outK); $('pShadow').style.transform = `scaleX(${0.85 + Math.sin(s * 1.8) * 0.05})`;
+    // price: 3D coin spin
+    const pk = ease((s - 1.2) / 0.6);
+    $('pPrice').style.opacity = pk * (1 - outK);
+    $('pPrice').style.transform = `perspective(800px) rotateY(${(1 - pk) * 540}deg) scale(${0.6 + 0.4 * pk})`;
+    // chips one by one
+    $('pInsideLbl').style.opacity = ease((s - 1.6) / 0.4) * (1 - outK);
+    [...$('pChips').children].forEach((c, j) => {
+      const ck = ease((s - 1.9 - j * 0.45) / 0.4);
+      c.style.opacity = ck * (1 - outK); c.style.transform = `translateX(${(1 - ck) * -80}px)`;
+    });
+  }
+
+  // outro
+  const ot = t - INTRO - P.length * SEG;
+  $('outro').style.opacity = ot > 0 ? ease(ot / 0.5) : 0;
+  drawRing(ring2, -t * 40, 640, 140);
+  $('cta').style.transform = `translateX(${Math.sin(t * 6) * 10}px)`;
+};
+window.DURATION = DURATION;
+if (!location.search.includes('still')) {
+  const t0 = performance.now();
+  (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+} else { render(0); }
+</script>
+</body>
+</html>

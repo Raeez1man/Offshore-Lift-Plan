@@ -53,3 +53,4 @@ None yet. Don't invent testimonials, sales numbers or customer names.
 
 ## Learnings
 - 2026-12-15: First ad made for Payday Sorted (gumroad-ads/payday-sorted/). Hook: "Salary gone before the month ends?", then the 100-box 10,100 challenge animation.
+- 2026-12-15: All-products 3D ad made (gumroad-ads/all-products/). Shop review with fixes in gumroad-ads/shop-review.md. Ramadan Planner is time-limited: promote before ~8 Feb 2027.
