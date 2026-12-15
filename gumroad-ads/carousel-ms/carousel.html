@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Daily Needs carousel (Bahasa Melayu), 1080x1080</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Poppins:wght@500;600;700&family=Caveat:wght@700&display=block">
+<style>
+  :root { --bg:#143f35; --bg2:#1b4d41; --gold:#e9ab3b; --orange:#e4572e; --cream:#f6efe2; --chip:#22584a; }
+  html,body { margin:0; width:1080px; height:1080px; overflow:hidden; background:var(--bg); }
+  body { font-family:'Poppins',sans-serif; color:#fff; position:relative; }
+  .abs { position:absolute; }
+  .serif { font-family:'Fraunces',serif; font-weight:800; letter-spacing:-.5px; }
+  .hand { font-family:'Caveat',cursive; font-weight:700; }
+  /* background decoration (fills the frame) */
+  #dots { inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 2px, transparent 2.5px); background-size:36px 36px; }
+  #glow1 { width:760px; height:760px; border-radius:50%; left:-300px; top:520px; background:radial-gradient(rgba(233,171,59,.16), rgba(233,171,59,0) 70%); }
+  #glow2 { width:560px; height:560px; border-radius:50%; right:-200px; top:-220px; background:radial-gradient(rgba(228,87,46,.22), rgba(228,87,46,0) 70%); }
+  #floor { left:0; right:0; top:1040px; height:2px; background:linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); }
+  /* header */
+  #brand { left:56px; top:36px; font-size:26px; font-weight:600; color:rgba(255,255,255,.85); display:flex; align-items:center; gap:12px; }
+  #brand b { width:14px; height:14px; border-radius:50%; background:var(--gold); display:inline-block; }
+  #count { right:56px; top:22px; width:84px; height:84px; }
+  #countTxt { right:56px; top:22px; width:84px; height:84px; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; }
+  #hdrLine { left:56px; right:56px; top:118px; height:2px; background:rgba(255,255,255,.12); }
+  /* text */
+  .w { display:inline-block; white-space:pre; padding:0 .06em; margin:0 -.06em; }
+  .hl { background-image:linear-gradient(rgba(233,171,59,.6), rgba(233,171,59,.6)); background-repeat:no-repeat; background-position:0 88%; background-size:0% 42%; border-radius:4px; }
+  .label { font-size:24px; font-weight:700; letter-spacing:5px; color:var(--gold); }
+  .chip { display:table; padding:12px 26px; margin-bottom:14px; border-radius:40px; background:var(--chip); font-size:28px; font-weight:600; white-space:nowrap; }
+  .chip i { font-style:normal; color:var(--gold); margin-right:12px; }
+  .tchip { display:inline-block; padding:10px 24px; margin:0 12px 14px 0; border-radius:40px; background:var(--chip); font-size:28px; font-weight:600; }
+  .cover { border-radius:14px; background-size:cover; background-position:center; box-shadow:0 22px 46px rgba(0,0,0,.45); }
+  .coin { width:128px; height:128px; border-radius:50%; background:var(--gold); color:var(--bg); display:flex; align-items:center; justify-content:center; font-size:50px; box-shadow:0 12px 28px rgba(0,0,0,.35); }
+  .badge { width:46px; height:46px; border-radius:50%; background:var(--gold); color:var(--bg); font-weight:700; font-size:26px; display:flex; align-items:center; justify-content:center; position:absolute; left:-12px; top:-14px; box-shadow:0 4px 10px rgba(0,0,0,.3); }
+  #bubble { padding:18px 28px; border-radius:26px; background:var(--cream); color:var(--bg); font-size:36px; }
+  #bubble:after { content:''; position:absolute; right:-18px; bottom:26px; border:14px solid transparent; border-left:22px solid var(--cream); }
+  #bar { left:0; bottom:0; height:8px; background:var(--gold); }
+</style>
+</head>
+<body>
+<div id="dots" class="abs"></div><div id="glow1" class="abs"></div><div id="glow2" class="abs"></div><div id="floor" class="abs"></div>
+<div id="brand" class="abs"><b></b>Daily Needs · Gumroad</div>
+<svg id="count" class="abs" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/><circle id="ring" cx="42" cy="42" r="36" fill="none" stroke="#e9ab3b" stroke-width="6" stroke-linecap="round" transform="rotate(-90 42 42)" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+<div id="countTxt" class="abs"></div>
+<div id="hdrLine" class="abs"></div>
+<div id="content" class="abs" style="inset:0"></div>
+
+<!-- Floating robot: no joints, no legs. Hands float beside the body; a thruster glows underneath. -->
+<div id="robotWrap" class="abs" style="left:0; top:0; width:200px; height:230px;">
+  <div id="shadow" class="abs" style="left:40px; top:222px; width:120px; height:18px; border-radius:50%; background:rgba(0,0,0,.35)"></div>
+  <svg id="robot" class="abs" width="200" height="230" viewBox="0 0 200 230" style="left:0; top:0; overflow:visible">
+    <g id="flame"><ellipse cx="100" cy="190" rx="20" ry="26" fill="#e4572e" opacity=".85"/><ellipse cx="100" cy="184" rx="11" ry="16" fill="#f7d27a"/></g>
+    <g id="body">
+      <line x1="100" y1="22" x2="100" y2="44" stroke="#cfc6b4" stroke-width="5" stroke-linecap="round"/>
+      <circle id="ant" cx="100" cy="18" r="9" fill="#e9ab3b"/>
+      <rect x="44" y="42" width="112" height="92" rx="34" fill="#f6efe2"/>
+      <rect x="58" y="56" width="84" height="62" rx="22" fill="#143f35"/>
+      <g id="eyes"><ellipse cx="82" cy="84" rx="9" ry="11" fill="#e9ab3b"/><ellipse cx="118" cy="84" rx="9" ry="11" fill="#e9ab3b"/></g>
+      <path d="M88 102 Q100 110 112 102" stroke="#e9ab3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="62" y="132" width="76" height="44" rx="20" fill="#e8dfcd"/>
+      <circle cx="100" cy="154" r="9" fill="#e4572e"/>
+    </g>
+    <g id="handL"><circle cx="30" cy="130" r="17" fill="#f6efe2"/><circle cx="30" cy="130" r="17" fill="none" stroke="#d8cfbd" stroke-width="3"/></g>
+    <g id="handR"><circle cx="170" cy="130" r="17" fill="#f6efe2"/><circle cx="170" cy="130" r="17" fill="none" stroke="#d8cfbd" stroke-width="3"/></g>
+  </svg>
+</div>
+<div id="bar" class="abs"></div>
+
+<script>
+// ---------- SLIDES: words come from the shop's own pages, in Malay. ==...== marks a highlighted keyword. ----------
+const SLIDES = [
+  { type:'hook',
+    tag:'Kedai saya di Gumroad',
+    title:'Alat mudah untuk perkara yang ==betul-betul penting.==',
+    sub:'7 buku kerja & spreadsheet · dari $5',
+    chips:['Wang','Kerja pertama','Temu duga','Ramadan','Bisnes kecil','Mula semula'],
+    covers:['payday','business','cashflow','freshgrad','interview','ramadan','startagain'] },
+  { type:'product', label:'WANG', title:'Gaji habis sebelum ==hujung bulan?==', img:'payday', price:'$5', name:'Payday Sorted',
+    chips:['Pelan gaji 4 langkah','Perancang bayar hutang','Cabaran simpanan 10K','Mana-mana mata wang'] },
+  { type:'product', label:'BISNES KECIL', title:'Siapa ==berhutang== dengan anda? Ke mana ==duit== pergi?', img:'business', price:'$12', name:'Business Starter Kit',
+    chips:['Templat invois','Penjejak perbelanjaan','Untung & rugi','Excel atau Google Sheets'] },
+  { type:'product', label:'BISNES KECIL', title:'Ada jualan, tapi masih ==tak cukup tunai?==', img:'cashflow', price:'$25', name:'Cash Flow Rescue',
+    chips:['Ramalan tunai 13 minggu','7 skrip untuk pembayar lewat','Spreadsheet aliran tunai'] },
+  { type:'product', label:'KERJA PERTAMA', title:'Mohon merata-rata. ==Tiada balasan?==', img:'freshgrad', price:'$5', name:'Fresh Grad Job-Hunt Playbook',
+    chips:['Pelan cari kerja 30 hari','Contoh CV penuh','30 soalan temu duga + jawapan'] },
+  { type:'product', label:'TEMU DUGA', title:'Dapat ==panggilan temu duga.== Lepas ni apa?', img:'interview', price:'$11', name:'The Next Step After the Interview Invitation',
+    chips:['Pelan persediaan 72 jam','50 soalan dihuraikan','20+ templat e-mel'] },
+  { type:'product', label:'RAMADAN 1448H', title:'Ramadan dijangka bermula sekitar ==8 Februari.==', img:'ramadan', price:'$5', name:'Ramadan Planner 2027',
+    chips:['30 halaman harian','Penjejak khatam al-Quran','Pelan menu sahur & iftar','Bahasa Melayu + English'] },
+  { type:'product', label:'MULA SEMULA', title:'Bila semua orang pergi, ==mula semula.==', img:'startagain', price:'$7', name:'When Everyone Leaves, Start Again',
+    chips:['Pelan 5 peringkat','Halaman Bad Day Rescue','Penjejak 30 hari'] },
+  { type:'cta',
+    title:'Mana satu yang ==anda perlukan?==',
+    sub:'Komen nombor slaid di bawah.',
+    covers:['payday','business','cashflow','freshgrad','interview','ramadan','startagain'],
+    link:'Pautan di bio · dailyneeds11.gumroad.com',
+    bubble:'Komen 2 hingga 8!' },
+];
+
+const params = new URLSearchParams(location.search);
+const N = Math.min(SLIDES.length, Math.max(1, parseInt(params.get('slide') || '1')));
+const S = SLIDES[N - 1];
+const TOTAL = SLIDES.length;
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = x => Math.pow(clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const $ = id => document.getElementById(id);
+const C = $('content');
+const EVENTS = [];   // for the sound track: [time, kind]
+const ENTER = 1.0, EXIT = 0.9;
+
+// duration: 6 to 8 s, longer when there are more words
+const allText = [S.tag, S.title, S.sub, S.name, S.link, S.bubble, ...(S.chips || [])].filter(Boolean).join(' ').replace(/==/g, '');
+const WORDS = allText.split(/\s+/).length;
+const DURATION = Math.round(clamp(6 + (WORDS - 14) * 0.1, 6, 8) * 2) / 2;   // in 0.5 s steps
+
+// word-by-word text with highlighted keywords
+function words(el, text, start, step) {
+  const out = []; let hl = false;
+  text.split(' ').forEach((raw, i) => {
+    let w = raw;
+    const open = w.startsWith('=='); if (open) { hl = true; w = w.slice(2); }
+    const close = w.endsWith('=='); if (close) w = w.slice(0, -2);
+    const s = document.createElement('span'); s.className = 'w' + (hl ? ' hl' : ''); s.textContent = w;
+    el.appendChild(s); el.appendChild(document.createTextNode(' '));
+    out.push({ el:s, t:start + i * step, hl });
+    if (close) hl = false;
+  });
+  out.filter(o => o.hl).forEach((o, j, arr) => { o.ht = arr[arr.length - 1].t + 0.25 + j * 0.12; });
+  const first = out.find(o => o.hl); if (first) EVENTS.push([first.ht, 'swish']);
+  return out;
+}
+const anims = [];   // {el, t, kind}
+function div(cls, style, html) { const d = document.createElement('div'); d.className = 'abs ' + (cls || ''); d.style.cssText = style || ''; if (html != null) d.innerHTML = html; C.appendChild(d); return d; }
+
+let WORDLIST = [];
+if (S.type === 'hook') {
+  const tag = div('hand', 'left:70px; top:140px; font-size:50px; color:var(--gold)', S.tag); anims.push({ el:tag, t:0.35, kind:'up' });
+  const title = div('serif', 'left:70px; right:70px; top:205px; font-size:80px; line-height:1.07');
+  WORDLIST = words(title, S.title, 0.6, 0.14);
+  const sub = div('hand', 'left:70px; top:420px; font-size:52px; color:var(--cream)', S.sub); anims.push({ el:sub, t:2.0, kind:'up' });
+  const row = div('', 'left:70px; right:70px; top:500px');
+  S.chips.forEach((c, i) => { const s = document.createElement('span'); s.className = 'tchip'; s.textContent = c; row.appendChild(s); anims.push({ el:s, t:2.4 + i * 0.22, kind:'pop' }); EVENTS.push([2.4 + i * 0.22, 'pop']); });
+  S.covers.forEach((c, i) => {
+    const d = div('cover', `left:${70 + i * 136}px; top:660px; width:124px; height:70px; background-image:url(covers/${c}.png)`);
+    anims.push({ el:d, t:3.9 + i * 0.12, kind:'flip' });
+  });
+  EVENTS.push([3.9, 'swish']);
+  const sw = div('hand', 'left:70px; top:860px; font-size:60px; color:var(--gold)', 'Leret untuk lihat →'); anims.push({ el:sw, t:4.9, kind:'nudge' });
+} else if (S.type === 'product') {
+  const lab = div('label', 'left:70px; top:146px', S.label); anims.push({ el:lab, t:0.3, kind:'up' });
+  const title = div('serif', 'left:70px; right:70px; top:190px; font-size:66px; line-height:1.08');
+  WORDLIST = words(title, S.title, 0.5, 0.13);
+  const t0 = 0.5 + S.title.split(' ').length * 0.13 + 0.3;
+  const lbl2 = div('label', 'left:70px; top:428px; font-size:20px', 'APA DI DALAM'); anims.push({ el:lbl2, t:t0, kind:'up' });
+  const col = div('', 'left:70px; top:466px; width:520px');
+  S.chips.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'chip'; d.innerHTML = `<i>✓</i>${c}`; col.appendChild(d);
+    anims.push({ el:d, t:t0 + 0.3 + i * 0.35, kind:'slide' }); EVENTS.push([t0 + 0.3 + i * 0.35, 'pop']);
+  });
+  const stage = div('', 'left:600px; top:420px; width:420px; height:260px; perspective:1100px');
+  const card = document.createElement('div'); card.className = 'abs cover'; card.style.cssText = `left:0; top:0; width:410px; height:231px; background-image:url(covers/${S.img}.png)`;
+  stage.appendChild(card); anims.push({ el:card, t:t0 - 0.2, kind:'card' }); EVENTS.push([t0 - 0.2, 'whoosh_small']);
+  const coin = div('coin serif', 'left:920px; top:370px', S.price); anims.push({ el:coin, t:t0 + 0.8, kind:'coin' }); EVENTS.push([t0 + 0.9, 'ding']);
+  const foot = div('', 'left:70px; width:660px; bottom:62px');
+  const name = document.createElement('div'); name.className = 'serif'; name.style.cssText = 'font-size:44px; line-height:1.1; color:var(--cream)'; name.textContent = S.name; foot.appendChild(name);
+  const nl = document.createElement('div'); nl.style.cssText = 'margin-top:10px; font-size:26px; font-weight:600; color:var(--gold)'; nl.textContent = S.price + ' · muat turun segera'; foot.appendChild(nl);
+  anims.push({ el:name, t:Math.max(ENTER + 0.3, t0 + 1.2), kind:'up' });
+  anims.push({ el:nl, t:Math.max(ENTER + 0.5, t0 + 1.4), kind:'up' });
+} else {
+  const title = div('serif', 'left:70px; right:70px; top:150px; font-size:84px; line-height:1.05');
+  WORDLIST = words(title, S.title, 0.5, 0.16);
+  const sub = div('hand', 'left:70px; top:345px; font-size:56px; color:var(--cream)', S.sub); anims.push({ el:sub, t:1.6, kind:'up' });
+  S.covers.forEach((c, i) => {
+    const col = i % 4, row = Math.floor(i / 4);
+    const x = 70 + col * 240 + (row ? 120 : 0), y = 430 + row * 150;
+    const d = div('cover', `left:${x}px; top:${y}px; width:212px; height:119px; background-image:url(covers/${c}.png)`);
+    const b = document.createElement('div'); b.className = 'badge'; b.textContent = i + 2; d.appendChild(b);
+    anims.push({ el:d, t:2.1 + i * 0.18, kind:'pop' }); EVENTS.push([2.1 + i * 0.18, 'pop']);
+  });
+  const link = div('', 'left:70px; top:740px; font-size:30px; font-weight:600; color:var(--gold)', S.link); anims.push({ el:link, t:3.6, kind:'up' });
+  const bub = div('', 'left:430px; top:850px;'); bub.id = 'bubble'; bub.className = 'abs hand'; bub.textContent = S.bubble;
+  anims.push({ el:bub, t:4.0, kind:'bubble' }); EVENTS.push([4.0, 'pop']);
+}
+EVENTS.push([0, 'whoosh'], [DURATION - EXIT, 'whoosh']);
+WORDLIST.forEach((o, i) => { if (i % 3 === 0) EVENTS.push([o.t, 'tick']); });
+
+// ---------- robot motion ----------
+const REST_X = 800, LANE_Y = 805;
+function robotX(t) {
+  if (t < ENTER) return -220 + (REST_X + 220) * ease(t / ENTER);
+  if (t > DURATION - EXIT) return REST_X + (1100 - REST_X) * easeIn((t - (DURATION - EXIT)) / EXIT);
+  return REST_X + Math.sin((t - ENTER) * 0.9) * 6;
+}
+function renderRobot(t) {
+  const x = robotX(t), v = (robotX(t + 1/60) - robotX(t - 1/60)) * 30;   // px per second
+  const bob = Math.sin(t * 2 * Math.PI * 0.55) * 9;
+  const tilt = clamp(v / 1600, -1, 1) * 14;                               // lean into the motion
+  $('robotWrap').style.transform = `translate(${x}px, ${LANE_Y + bob}px)`;
+  $('robot').style.transform = `rotate(${tilt}deg)`; $('robot').style.transformOrigin = '100px 120px';
+  $('shadow').style.transform = `translateY(${-bob}px) scale(${1 - bob / 60})`; $('shadow').style.opacity = 0.35 - bob / 60;
+  const hb = Math.sin(t * 2 * Math.PI * 0.55 - 0.9) * 6;                 // hands lag the body slightly
+  $('handL').setAttribute('transform', `translate(${Math.min(0, -v / 200)}, ${hb})`);
+  $('handR').setAttribute('transform', `translate(${Math.min(0, -v / 200)}, ${hb})`);
+  const f = 1 + Math.sin(t * 40) * 0.08 + clamp(Math.abs(v) / 1500) * 0.35;
+  $('flame').setAttribute('transform', `translate(100 168) scale(${f * 0.9} ${f}) translate(-100 -168)`);
+  const blink = ((t + N * 0.7) % 3.2) < 0.12 ? 0.15 : 1;                  // blink every 3.2 s
+  $('eyes').setAttribute('transform', `translate(0 84) scale(1 ${blink}) translate(0 -84)`);
+  $('ant').setAttribute('cy', 18 + Math.sin(t * 5) * 1.5);
+}
+
+// ---------- frame ----------
+window.render = function (t) {
+  const outK = easeIn((t - (DURATION - 0.45)) / 0.45);
+  C.style.opacity = 1 - outK * 0.0;   // content stays; the robot carries the transition
+  WORDLIST.forEach(o => {
+    const k = ease((t - o.t) / 0.28);
+    o.el.style.opacity = k; o.el.style.transform = `translateY(${(1 - k) * 22}px)`;
+    if (o.hl) o.el.style.backgroundSize = `${ease((t - o.ht) / 0.3) * 100}% 42%`;
+  });
+  anims.forEach(a => {
+    const k = ease((t - a.t) / 0.45), e = a.el;
+    e.style.opacity = clamp((t - a.t) / 0.25);
+    if (a.kind === 'up') e.style.transform = `translateY(${(1 - k) * 26}px)`;
+    else if (a.kind === 'slide') e.style.transform = `translateX(${(1 - k) * -60}px)`;
+    else if (a.kind === 'pop') { const s = k < 1 ? 0.7 + 0.3 * k + Math.sin(k * Math.PI) * 0.08 : 1; e.style.transform = `scale(${s})`; }
+    else if (a.kind === 'nudge') e.style.transform = `translateX(${(1 - k) * -40 + Math.sin(Math.max(0, t - a.t) * 5) * 8}px)`;
+    else if (a.kind === 'flip') e.style.transform = `perspective(700px) rotateY(${(1 - k) * -90}deg)`;
+    else if (a.kind === 'card') {
+      const kk = ease((t - a.t) / 0.9), sway = Math.sin(t * 1.2) * 4;
+      e.style.transform = `translateZ(${(1 - kk) * -500}px) rotateY(${(1 - kk) * -80 - 10 + sway}deg) rotateX(${6 + Math.cos(t) * 2}deg)`;
+    }
+    else if (a.kind === 'coin') e.style.transform = `perspective(600px) rotateY(${(1 - ease((t - a.t) / 0.7)) * 540}deg)`;
+    else if (a.kind === 'bubble') { e.style.transform = `scale(${0.6 + 0.4 * k})`; e.style.transformOrigin = '100% 80%'; e.style.opacity = clamp((t - a.t) / 0.25) * (1 - clamp((t - (DURATION - EXIT)) / 0.3)); }
+  });
+  renderRobot(t);
+  const p = clamp(t / DURATION);
+  $('ring').setAttribute('stroke-dashoffset', 226.2 * (1 - p));
+  $('countTxt').textContent = `${N}/${TOTAL}`;
+  $('bar').style.width = `${((N - 1) + p) / TOTAL * 100}%`;
+  $('glow1').style.transform = `translate(${Math.sin(t * .5) * 20}px, ${Math.cos(t * .4) * 20}px)`;
+};
+window.DURATION = DURATION; window.EVENTS = EVENTS.sort((a, b) => a[0] - b[0]); window.SLIDE_COUNT = TOTAL;
+if (!params.has('still')) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); } else render(0);
+</script>
+</body>
+</html>
