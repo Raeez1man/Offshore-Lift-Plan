@@ -909,7 +909,8 @@ async function fillSigs(root){for(const im of (root||document).querySelectorAll(
 const sigImg=id=>id?`<img class="sigimg" data-sig="${id}" alt="signature">`:'<span class="miss">not signed</span>';
 
 /* ---------- helpers ---------- */
-const openOp=()=>(S.ops||[]).find(o=>o.status==='open');
+const openOp=()=>(S.ops||[]).find(o=>o.status==='open'&&!o.void);
+const liveOps=()=>(S.ops||[]).filter(o=>!o.void);
 const curArea=o=>o&&o.areas.find(a=>a.status==='lifting');
 const q10Done=o=>!!(o&&o.q10&&o.q10.at);
 const crewDone=o=>!!(o&&o.crew.length);
@@ -933,7 +934,7 @@ R.lift=()=>{const v=$('v-lift');const o=openOp();
  <div id="liftBody"></div>`;
  ({q10:stepQ10,bk:stepBk,crew:stepCrew,areas:stepAreas,finish:stepFinish})[step](o,$('liftBody'));fillSigs(v)};
 
-function renderStart(v){const last=[...(S.ops||[])].reverse()[0];const recent=[...(S.ops||[])].reverse().slice(0,6);
+function renderStart(v){const last=[...liveOps()].reverse()[0];const recent=[...liveOps()].reverse().slice(0,6);
  v.innerHTML=`<div class="sec-h"><h2>⇅ Lifting operation</h2></div>
  ${can('cargo')?`<div class="card"><h3>Start lifting operation — ${today()}</h3>
  <div class="form">
@@ -946,7 +947,7 @@ function renderStart(v){const last=[...(S.ops||[])].reverse()[0];const recent=[.
  </div><p class="hint" id="opMsg"></p><div class="actions"><button class="btn pri" type="button" id="opGo">＋ Start lifting operation</button></div></div>`:'<div class="card"><p class="empty">Only users with Banksman rights can start a lifting operation.</p></div>'}
  <datalist id="dl-oploc">${[...new Set(S.ops.map(o=>o.location))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>${datalists()}
  <div class="sec-h"><h2>Recent lifting operations</h2><span class="sp"></span><button class="btn sm" type="button" onclick="RM='days';go('records')">📅 All days</button></div>
- ${recent.length?recent.map(o=>{const c=cnt(opLifts(o));return `<div class="areac"><h3>${esc(o.date)} · ${esc(o.location)}</h3><div class="s">${o.areas.length} area(s): ${o.areas.map(a=>esc(a.name)).join(' · ')||'—'}</div><div class="tags"><span class="tag t-in">↓ IN ${c.i}</span><span class="tag t-out">↑ OUT ${c.o}</span><span class="tag ${o.status==='closed'?'t-ok':'t-live'}">${o.status==='closed'?'CLOSED':'OPEN'}</span><button class="btn sm" type="button" onclick="previewDay('${o.date}')">View summary</button></div></div>`}).join(''):'<p class="empty">No lifting operations yet.</p>'}
+ ${recent.length?recent.map(o=>{const c=cnt(opLifts(o));return `<div class="areac"><h3>${esc(o.date)} · ${esc(o.location)}</h3><div class="s">${o.areas.length} area(s): ${o.areas.map(a=>esc(a.name)).join(' · ')||'—'}</div><div class="tags"><span class="tag t-in">↓ IN ${c.i}</span><span class="tag t-out">↑ OUT ${c.o}</span><span class="tag ${o.status==='closed'?'t-ok':'t-live'}">${o.status==='closed'?'CLOSED':'OPEN'}</span><button class="btn sm" type="button" onclick="previewDay('${o.date}')">View summary</button>${can('cargo')?`<button class="btn sm" type="button" onclick="dayEdit('${o.date}')">✎ Edit / 🗑 delete</button>`:''}</div></div>`}).join(''):'<p class="empty">No lifting operations yet.</p>'}
  <p class="hint">Need a planned / pending lift or a fully detailed entry? <a href="#" onclick="go('cargo');return false">Open the detailed cargo form</a>.</p>`;
  if($('opGo'))$('opGo').onclick=()=>{const g=id=>$(id).value.trim();const loc=g('opLoc'),cr=g('opCrane'),op=g('opOper'),bk=g('opBank');
   if(!loc||!cr||!op||!bk){$('opMsg').innerHTML='<span class="miss">Fill in location, crane, crane operator and banksman.</span>';return}
@@ -1081,8 +1082,9 @@ function activeArea(o,a){const L=opLifts(o,a.id).sort((x,y)=>(y.date+y.time).loc
 function bindActive(){}
 
 /* lift detail sheet */
-function liftSheet(dir,id){const o=openOp();const a=curArea(o);let r=id?S.cargo.find(x=>x.id===id):null;
- const last=opLifts(o).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))[0];
+function liftSheet(dir,id){let r=id?S.cargo.find(x=>x.id===id):null;const o=r?(S.ops||[]).find(x=>x.id===r.opId)||null:openOp();
+ const a=r?((o&&o.areas.find(z=>z.id===r.areaId))||{name:r.dir==='IN'?r.pickup:r.dest,crane:r.crane}):curArea(o);
+ const last=!r&&o?opLifts(o).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))[0]:null;
  const d=LV.sheet={dir:r?r.dir:dir,cat:r?r.cat:'',size:r?r.size||'':'',unit:r?r.unit||'':'',qty:r?r.qty:1,w:r&&r.wKg!=null?(r.wUnit==='t'?r.wKg/1000:r.wKg):'',u:r?r.wUnit||'kg':'kg',desc:r?r.desc:'',remarks:r?r.remarks:''};
  const draw=()=>{dlg(`<h3>${r?'Lift '+esc(r.ref)+' · '+esc(r.time):'New lift · '+nowHM()+' · '+esc(a.name)}</h3>
  <div class="seg" id="lsDir" style="margin-bottom:10px"><button type="button" class="IN ${d.dir==='IN'?'on':''}" data-v="IN">↓ IN (onto our deck)</button><button type="button" class="OUT ${d.dir==='OUT'?'on':''}" data-v="OUT">↑ OUT</button></div>
@@ -1091,9 +1093,9 @@ function liftSheet(dir,id){const o=openOp();const a=curArea(o);let r=id?S.cargo.
  <div class="form" style="grid-template-columns:2fr 1fr"><label class="f"><span>CCU / unit no.</span><input type="text" id="lsUnit" value="${esc(d.unit)}" list="dl-unitno"></label><label class="f"><span>Qty</span><input type="number" id="lsQty" value="${esc(d.qty)}" min="1" step="1" inputmode="numeric"></label></div>
  <label class="f" style="margin-top:8px"><span>Gross weight (from tag / manifest / load cell)</span><div class="wrow"><input type="number" id="lsW" value="${esc(d.w)}" min="0" step="any" inputmode="decimal" placeholder="Leave blank if not known"><select id="lsU"><option value="kg" ${d.u!=='t'?'selected':''}>kg</option><option value="t" ${d.u==='t'?'selected':''}>tonnes</option></select></div><span class="hint" id="lsConv">${weightHint(d.w,d.u)}</span></label>
  <label class="f" style="margin-top:8px"><span>Description / remarks (optional)</span><input type="text" id="lsRem" value="${esc(d.remarks)}" placeholder="e.g. grocery, drill pipe, empty"></label>
- ${r?`<label class="f" style="margin-top:8px"><span>Reason for this change<span class="req"> *</span></span><input type="text" id="lsWhy" placeholder="e.g. weight from manifest"></label>`:''}
+ ${r?`<label class="f" style="margin-top:8px"><span>Reason for the change or delete<span class="req"> *</span></span><input type="text" id="lsWhy" placeholder="e.g. weight from manifest / entered twice"></label>`:''}
  <p class="hint" id="lsMsg"></p>
- <div class="actions">${!r&&last?`<button class="btn" type="button" id="lsSame">Same as last</button>`:''}<button class="btn ok" type="button" id="lsGo">${r?'Save changes':'Save — lift landed ✓'}</button>${r?`<button class="btn danger" type="button" id="lsVoid">Remove (void)</button>`:''}<button class="btn" type="button" onclick="closeDlg()">Back</button></div>
+ <div class="actions">${!r&&last?`<button class="btn" type="button" id="lsSame">Same as last</button>`:''}<button class="btn ok" type="button" id="lsGo">${r?'Save changes':'Save — lift landed ✓'}</button>${r?`<button class="btn danger" type="button" id="lsVoid">🗑 Delete this lift</button>`:''}<button class="btn" type="button" onclick="closeDlg()">Back</button></div>
  <p class="hint">Saving confirms this lift is complete (landed and released), recorded as confirmed by ${esc(ME.name)}.</p>${datalists()}`);
  const keep=()=>{d.unit=$('lsUnit').value.trim();d.qty=num($('lsQty').value);d.w=$('lsW').value.trim();d.u=$('lsU').value;d.remarks=$('lsRem').value.trim();const t=$('lsSizeT').value.trim();if(t)d.size=t};
  $('lsDir').querySelectorAll('button').forEach(b=>b.onclick=()=>{d.dir=b.dataset.v;$('lsDir').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
@@ -1102,18 +1104,32 @@ function liftSheet(dir,id){const o=openOp();const a=curArea(o);let r=id?S.cargo.
  $('lsSizeT').oninput=()=>{if($('lsSizeT').value)$('lsSize').querySelectorAll('button').forEach(x=>x.classList.remove('on'))};
  const cv=()=>$('lsConv').textContent=weightHint($('lsW').value,$('lsU').value);$('lsW').oninput=cv;$('lsU').onchange=cv;
  if($('lsSame'))$('lsSame').onclick=()=>{keep();Object.assign(d,{dir:last.dir,cat:last.cat,size:last.size||'',qty:last.qty||1});draw()};
- if($('lsVoid'))$('lsVoid').onclick=()=>{const why=$('lsWhy').value.trim();if(!why)return $('lsMsg').innerHTML='<span class="miss">Give the reason in the box above, then press Remove.</span>';r.void=true;r.voidReason=why;audit(r.ref,'Lift voided',why,[['void',false,true]]);logAudit('cargo',r.ref,'Voided',why,[['void',false,true]]);save();closeDlg();refresh()};
+ if($('lsVoid'))$('lsVoid').onclick=()=>{const why=$('lsWhy').value.trim();if(!why)return $('lsMsg').innerHTML='<span class="miss">Type the reason in the box above (e.g. entered twice, wrong cargo), then press Delete.</span>';r.void=true;r.voidReason=why;r.voidBy=ME.name;r.voidAt=stamp();logAudit('cargo',r.ref,'Deleted (voided)',why,[['void',false,true]]);save();closeDlg();refresh();toast('Lift '+r.ref+' deleted — it is out of the totals and the summary.')};
  $('lsGo').onclick=()=>{keep();const m=t=>$('lsMsg').innerHTML='<span class="miss">'+t+'</span>';
   if(!d.dir)return m('Choose ↓ IN or ↑ OUT.');if(!d.cat)return m('Choose the cargo type.');if(!(d.qty>=1&&Number.isInteger(d.qty)))return m('Quantity must be a whole number of 1 or more.');
   let wKg=null;if(d.w!==''){const n=num(d.w);if(n==null||n<=0)return m('Weight must be a positive number, or left blank if not known.');wKg=Math.round((d.u==='t'?n*1000:n)*1000)/1000}
   const IN=d.dir==='IN';const fields={dir:d.dir,cat:d.cat,size:d.size,unit:d.unit,qty:d.qty,wKg,wUnit:d.u,remarks:d.remarks,desc:(d.remarks||'')&&r?r.desc:[d.cat,d.size].filter(Boolean).join(' ')+(d.remarks?' — '+d.remarks:''),
-   pickup:IN?a.name:o.location,dest:IN?o.location:a.name,supplier:IN?a.name:o.location,receiver:IN?o.location:a.name};
+   pickup:IN?a.name:o?.location,dest:IN?o?.location:a.name,supplier:IN?a.name:o?.location,receiver:IN?o?.location:a.name};
+  if(r&&!o){delete fields.pickup;delete fields.dest;delete fields.supplier;delete fields.receiver}
   if(r){const why=$('lsWhy').value.trim();if(!why)return m('Give a reason for the change.');fields.desc=[d.cat,d.size].filter(Boolean).join(' ')+(d.remarks?' — '+d.remarks:'');
    const old={...r};Object.assign(r,fields,{updatedAt:stamp(),updatedBy:ME.name});const ch=diff(old,r,CKEYS);if(!ch.length){closeDlg();return}logAudit('cargo',r.ref,'Edited',why,ch);save();closeDlg();refresh();toast('Saved '+r.ref);return}
   const date=today();const rec=Object.assign({id:uid(),ref:nextRef('cargo',date),date,time:nowHM(),dayNo:nextDayNo(date),crane:a.crane,gear:o.gear||'',banksman:o.banksman,operator:o.operator,status:'Completed',confirmedBy:ME.name,confirmedAt:stamp(),
    opId:o.id,areaId:a.id,void:false,createdBy:ME.name,createdAt:stamp()},fields);
   S.cargo.push(rec);logAudit('cargo',rec.ref,'Created','Lifting operation — '+a.name,[]);save();closeDlg();refresh();toast('Lift #'+rec.dayNo+' saved — '+(IN?'↓ IN':'↑ OUT')+' '+rec.desc+(wKg==null?' (no weight)':''))}};
  draw()}
+
+/* edit / delete lifts and operations of a day */
+function dayEdit(d){const L=live(S.cargo).filter(r=>r.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));const ops=liveOps().filter(o=>o.date===d);
+ dlg(`<h3>Edit or delete — ${esc(d)}</h3>
+ <p class="hint">Tap a lift to correct it or delete it (🗑 at the bottom of the lift). Deleted lifts leave the totals and the daily summary; they stay in the audit trail.</p>
+ ${L.length?L.map(r=>`<div class="lrow" onclick="liftSheet(null,'${r.id}')"><span class="no">#${r.dayNo||''}<br>${esc(r.time)}</span><span><span class="tag ${r.dir==='IN'?'t-in':'t-out'}">${r.dir==='IN'?'↓ IN':'↑ OUT'}</span> <b>${esc(r.cat)} ${esc(r.size||'')}</b><div class="hint">${esc(r.unit||'')}${r.qty>1?' · qty '+r.qty:''}${r.status!=='Completed'?' · '+esc(r.status):''}</div></span><span class="w">${r.wKg==null?'<span class="miss" style="font-size:12px">no weight</span>':fmtN(r.wKg)+' kg'}</span></div>`).join(''):'<p class="empty">No lifts on this day.</p>'}
+ ${ops.length?`<h3 style="margin-top:14px">Whole lifting operation</h3><p class="hint">Started wrong? Delete the whole operation (forms, signatures, areas and all its lifts), then start a new one in the Lifting tab.</p>`+ops.map(o=>`<div class="actions" style="margin:6px 0"><button class="btn danger" type="button" onclick="voidOp('${o.id}')">🗑 Delete operation — ${esc(o.location)} (${opLifts(o).length} lifts)</button></div>`).join(''):''}
+ <div class="actions"><button class="btn" type="button" onclick="closeDlg()">Close</button></div>`)}
+function voidOp(id){const o=S.ops.find(x=>x.id===id);if(!o||!can('cargo'))return;const L=live(S.cargo).filter(r=>r.opId===o.id);
+ ask('Delete this whole lifting operation?','🗑 Delete operation',why=>{const at=stamp();o.void=true;o.voidReason=why;o.voidBy=ME.name;o.voidAt=at;if(o.status==='open')o.status='closed';
+  L.forEach(r=>{r.void=true;r.voidReason='Operation deleted: '+why;r.voidBy=ME.name;r.voidAt=at;logAudit('cargo',r.ref,'Deleted (voided) with its operation',why,[['void',false,true]])});
+  audit(o.date+' '+o.location,'Lifting operation deleted (voided)',why,[]);LV={step:null,newArea:false,pd:null,carriers:1,sheet:null};save();closeDlg();refresh();toast('Operation deleted. You can start a new one in the Lifting tab.');return false},
+  {reason:true,danger:true,body:`<p class="hint">${esc(o.date)} · ${esc(o.location)} · ${o.areas.length} area(s) · ${L.length} lift(s). Everything is removed from totals and summaries, and kept in the audit trail with your reason.</p>`})}
 
 /* step 4 — finish & sign off */
 function stepFinish(o,el){const c=cnt(opLifts(o));const closed=o.status==='closed';
@@ -1133,7 +1149,7 @@ function stepFinish(o,el){const c=cnt(opLifts(o));const closed=o.status==='close
 /* ---------- DAILY SUMMARY — drawn on canvas → PNG / PDF ---------- */
 const PW=1240,PH=1754,PM=64;
 function dayData(d){const L=live(S.cargo).filter(r=>r.date===d&&r.status==='Completed').sort((a,b)=>(a.time||'').localeCompare(b.time||''));
- const ops=(S.ops||[]).filter(o=>o.date===d||L.some(r=>r.opId===o.id));const areas=ops.flatMap(o=>o.areas.map(a=>Object.assign({op:o},a)));
+ const ops=liveOps().filter(o=>o.date===d||L.some(r=>r.opId===o.id));const areas=ops.flatMap(o=>o.areas.map(a=>Object.assign({op:o},a)));
  const pend=live(S.cargo).filter(r=>r.date===d&&r.status==='Pending').length;
  return {d,L,ops,areas,c:cnt(L),pend}}
 async function loadImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
@@ -1222,14 +1238,14 @@ async function previewDay(d){dlg(`<h3>Daily summary — ${d}</h3><p class="hint"
 /* ---------- RECORDS: by day (calendar) ---------- */
 let RM='days';const RD={m:today().slice(0,7),a:null,b:null};
 const _recordsList=R.records;
-function daysWithData(){const s=new Set();live(S.cargo).forEach(r=>{if(r.status==='Completed')s.add(r.date)});(S.ops||[]).forEach(o=>s.add(o.date));return s}
+function daysWithData(){const s=new Set();live(S.cargo).forEach(r=>{if(r.status==='Completed')s.add(r.date)});liveOps().forEach(o=>s.add(o.date));return s}
 function selDays(){if(!RD.a)return [];const out=[];const b=RD.b||RD.a;for(let d=RD.a;d<=b;d=addDays(d,1))out.push(d);return out}
 R.records=()=>{const top=`<div class="seg" style="margin:4px 0 6px"><button type="button" class="${RM==='days'?'on':''}" onclick="RM='days';R.records()">📅 By day — download</button><button type="button" class="${RM!=='days'?'on':''}" onclick="RM='list';R.records()">🔍 Search &amp; edit records</button></div>`;
  if(RM!=='days'){_recordsList();$('v-records').insertAdjacentHTML('afterbegin',top);return}
  const has=daysWithData();const [Y,M]=RD.m.split('-').map(Number);const first=new Date(Y,M-1,1);const off=(first.getDay()+6)%7;const nd=new Date(Y,M,0).getDate();
  const sd=new Set(selDays());const td=today();let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
  for(let i=1;i<=nd;i++){const d=RD.m+'-'+pad(i);cells+=`<button type="button" class="${has.has(d)?'has':''} ${sd.has(d)?'sel':''} ${d===td?'td':''}" ${d>td?'disabled':''} onclick="pickDay('${d}')">${i}</button>`}
- const days=selDays();const rows=days.map(d=>{const D=dayData(d);return `<div class="dayrow"><div class="d">${+d.slice(8)}<small>${new Date(d+'T12:00:00').toLocaleString('en-GB',{month:'short'}).toUpperCase()}</small></div><div style="flex:1"><b>${D.areas.length} area(s) · ${D.c.n} lifts</b><div class="hint">${esc(D.areas.map(a=>a.name).join(' · ')||'—')} — ↓${D.c.i} ↑${D.c.o} · ${tonnes(D.c.ikg+D.c.okg)}${D.c.nw?` · <span class="miss">${D.c.nw} no weight</span>`:''}</div></div><button class="btn sm" type="button" onclick="previewDay('${d}')">👁 View</button></div>`}).join('');
+ const days=selDays();const rows=days.map(d=>{const D=dayData(d);return `<div class="dayrow"><div class="d">${+d.slice(8)}<small>${new Date(d+'T12:00:00').toLocaleString('en-GB',{month:'short'}).toUpperCase()}</small></div><div style="flex:1"><b>${D.areas.length} area(s) · ${D.c.n} lifts</b><div class="hint">${esc(D.areas.map(a=>a.name).join(' · ')||'—')} — ↓${D.c.i} ↑${D.c.o} · ${tonnes(D.c.ikg+D.c.okg)}${D.c.nw?` · <span class="miss">${D.c.nw} no weight</span>`:''}</div></div><button class="btn sm" type="button" onclick="previewDay('${d}')">👁 View</button>${can('cargo')?`<button class="btn sm" type="button" onclick="dayEdit('${d}')">✎ / 🗑</button>`:''}</div>`}).join('');
  $('v-records').innerHTML=`<div class="sec-h"><h2>☰ Records</h2></div>${top}
  <div class="two"><div class="card"><div class="sec-h" style="margin:0 0 8px"><button class="btn sm" type="button" onclick="RD.m=addDays(RD.m+'-01',-1).slice(0,7);R.records()">‹</button><h3 style="margin:0;flex:1;text-align:center">${first.toLocaleString('en-GB',{month:'long',year:'numeric'})}</h3><button class="btn sm" type="button" onclick="RD.m=addDays(RD.m+'-28',5).slice(0,7);R.records()">›</button></div>
  <div class="cal">${['M','T','W','T','F','S','S'].map(x=>`<span class="dh">${x}</span>`).join('')}${cells}</div>
@@ -1239,7 +1255,7 @@ R.records=()=>{const top=`<div class="seg" style="margin:4px 0 6px"><button type
  ${days.length?`<div class="actions"><button class="btn pri" type="button" onclick="dlDays(selDays(),'png')">🖼 Download PNG${days.length>1?' (1 per day)':''}</button><button class="btn pri" type="button" onclick="dlDays(selDays(),'pdf')">📄 Download PDF${days.length>1?' (1 page per day)':''}</button><button class="btn" type="button" onclick="dlRangeXlsx()">⬇ Excel</button></div><p class="hint">Files are saved to the phone's Downloads folder — send them from WhatsApp or email.</p>`:''}</div></div>`};
 function pickDay(d){if(!RD.a||RD.b||RD.a===d){RD.a=d;RD.b=null}else if(d<RD.a){RD.b=RD.a;RD.a=d}else RD.b=d;R.records()}
 function dlRangeXlsx(){const days=selDays();const a=days[0],b=days[days.length-1];const C=S.cargo.filter(r=>r.date>=a&&r.date<=b);
- const ops=(S.ops||[]).filter(o=>o.date>=a&&o.date<=b);
+ const ops=liveOps().filter(o=>o.date>=a&&o.date<=b);
  const areas={name:'Lifting areas',rows:[['Date','Location','Area no.','Area type','Area name','Crane','From','To','Company','Started','Ended','Pre-Drops checked by','Pre-Drops time','Pre-Drops result','↓ IN lifts','↑ OUT lifts'],...ops.flatMap(o=>o.areas.map(x=>{const c=cnt(opLifts(o,x.id));return [o.date,o.location,x.no,x.type,x.name,x.crane,x.from,x.to,x.company,x.startAt,x.endAt||'',x.pd.by,x.pd.at,x.pd.rows.some(r=>r.includes('X'))?'UNSATISFACTORY':'Satisfactory / N/A',c.i,c.o]}))]};
  const tb={name:'Toolbox attendance',rows:[['Date','Location','Name','Role','Signed at'],...ops.flatMap(o=>o.crew.map(c=>[o.date,o.location,c.name,c.role,c.at]))]};
  const q={name:'10 Questions',rows:[['Date','Location','PIC','Confirmed at',...Q10.map((_,i)=>'Q'+(i+1)),'Q8 comment','Q10 comment'],...ops.map(o=>[o.date,o.location,o.q10.pic||'',o.q10.at||'',...o.q10.a.map(v=>v==='Y'?'Yes':v==='N'?'No':''),o.q10.c[7]||'',o.q10.c[9]||''])]};
