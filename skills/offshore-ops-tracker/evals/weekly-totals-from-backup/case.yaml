@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: weekly-totals-from-backup
+expected_outcome: |
+  Correct weekly figures from the backup using actual (completed / arrived) records only, with completed lifts lacking weight and people still in transit called out, and no ID numbers.
+context:
+  scaffold_script: place-files.sh

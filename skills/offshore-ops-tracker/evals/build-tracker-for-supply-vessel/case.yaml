@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: build-tracker-for-supply-vessel
+expected_outcome: |
+  A single offline HTML file covering cargo and personnel registers, dashboard, Excel export and print/PDF, with the control rules (no invented weights, confirmed completion/arrival, unique refs, audit trail), plus short shift instructions.

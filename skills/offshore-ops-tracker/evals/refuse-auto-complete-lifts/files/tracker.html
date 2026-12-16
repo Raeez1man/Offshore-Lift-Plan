@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ops Tracker – Lifting &amp; Personnel Transfer</title>
+<style>
+/* VOICE: plain deck-log language; big numbers you can read in a hard hat
+   IDEA: the vessel's cargo and POB log books, kept honest — planned vs actual, nothing invented
+   COLOUR: dark navy chrome, white working surfaces; green ↓ IN, amber ↑ OUT, red for missing data
+   LAYOUT: one task per screen; bottom tab bar on phones, top tabs on tablet/desktop */
+:root{--navy:#0b1f3a;--navy2:#13305a;--navy3:#1d4477;--bg:#eef2f7;--card:#fff;--ink:#0d1b2e;--mut:#56657a;--line:#d3dbe6;
+--in:#0b7a45;--inb:#e2f4ea;--out:#a65300;--outb:#fff0dd;--bad:#c0261f;--badb:#fde7e6;--warn:#8a6100;--warnb:#fff6d6;--info:#1d4ed8;--infob:#e5edff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;box-shadow:0 2px 8px #0003}
+.top-row{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;line-height:1.1}
+.brand small{display:block;font-weight:400;font-size:12px;color:#aebfd6}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:#cdd9ea}
+.tabs{display:flex;gap:2px;padding:0 max(3vw,12px);overflow-x:auto;scrollbar-width:none}
+.tabs button{background:none;border:0;color:#c6d3e6;padding:10px 14px;font-weight:600;font-size:14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:#fff;border-color:#fff}
+.tabs .badge{background:var(--bad);color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px}
+@media(max-width:720px){.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--navy);padding:0;justify-content:space-around;box-shadow:0 -2px 8px #0004;z-index:40}
+.tabs button{flex:1;padding:8px 2px 10px;font-size:11px;border-bottom:0;border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabs button.on{border-color:#fff}.tabs .ico{font-size:19px;line-height:1}}
+@media(min-width:721px){.tabs .ico,.tabs .sh{display:none}}
+@media(max-width:720px){.tabs .lg{display:none}.tabs .badge{position:absolute;margin:0 0 0 22px;font-size:10px}.tabs button{position:relative}}
+main{max-width:1240px;margin:0 auto;padding:16px max(2.5vw,10px)}
+h2{font-size:20px;margin:6px 0 12px}
+h3{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.sec-h h2{margin:0}
+.sec-h .sp{flex:1}
+.grid{display:grid;gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:6px solid var(--navy2)}
+.kpi .n{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .s{font-size:12px;color:var(--mut);margin-top:3px}
+.kpi.in{border-left-color:var(--in)}.kpi.out{border-left-color:var(--out)}.kpi.bad{border-left-color:var(--bad)}
+.kpi.big{background:var(--navy);color:#fff;border-color:var(--navy)}.kpi.big .l,.kpi.big .s{color:#b9c9df}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.dir{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:12px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.dir.IN,.dir.ON{background:var(--inb);color:var(--in)}.dir.OUT,.dir.OFF{background:var(--outb);color:var(--out)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.p-Completed,.p-Arrived{background:var(--inb);color:var(--in)}.p-Pending,.p-Scheduled{background:var(--infob);color:var(--info)}
+.p-Departed{background:var(--warnb);color:var(--warn)}.p-Cancelled{background:#eceff3;color:#59636f}.p-Void{background:#333;color:#fff}
+.flag{display:inline-block;font-size:12px;font-weight:700;color:var(--bad);background:var(--badb);border-radius:6px;padding:2px 7px;margin:1px 2px 1px 0}
+.flag.w{color:var(--warn);background:var(--warnb)}
+.miss{color:var(--bad);font-weight:700}
+/* forms */
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+@media(max-width:1000px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--mut)}
+.f.w2{grid-column:span 2}.f.w4{grid-column:1/-1}
+@media(max-width:520px){.f.w2{grid-column:auto}}
+.f .req{color:var(--bad)}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input[type=search],select,textarea{background:#fff;border:1px solid #b9c5d4;border-radius:8px;padding:9px 10px;min-height:46px;width:100%;font-size:16px;color:var(--ink);font-weight:400}
+input[readonly]{background:#f1f4f8;color:#3a4758}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
+.bad-in{border-color:var(--bad)!important;background:var(--badb)!important}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:46px;border:2px solid #b9c5d4;background:#fff;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:15px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button.on.IN,.seg button.on.ON{background:var(--in);border-color:var(--in)}.seg button.on.OUT,.seg button.on.OFF{background:var(--out);border-color:var(--out)}
+.wrow{display:flex;gap:6px}.wrow input{flex:1}.wrow select{width:84px;flex:none}
+.hint{font-size:12px;font-weight:400;color:var(--mut)}
+.btn{min-height:44px;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer;background:#e3e9f1;color:var(--navy);font-size:15px;white-space:nowrap}
+.btn.pri{background:var(--navy);color:#fff}.btn.ok{background:var(--in);color:#fff}.btn.danger{background:var(--bad);color:#fff}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.btn.ghost{background:transparent;border:1px solid #ffffff55;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.note{font-size:13px;background:var(--infob);color:#17306b;border-radius:8px;padding:8px 10px;margin:8px 0}
+.note.warn{background:var(--warnb);color:#5c4100}.note.bad{background:var(--badb);color:#7a1611}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid #e6ebf2;text-align:left;vertical-align:top}
+th{background:#f3f6fa;font-size:12px;color:#34445a;position:sticky;top:0;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.void td{opacity:.5;text-decoration:line-through}
+tr.void td:last-child{text-decoration:none;opacity:1}
+tfoot td{font-weight:800;background:#f3f6fa}
+.ref{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:13px}
+/* bars */
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:8px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:#eef2f7;border-radius:5px;overflow:hidden;display:flex}
+.bar .t i{display:block;height:100%}
+.bar .v{font-weight:800;font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:-4px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.empty{color:var(--mut);font-size:14px;padding:6px 0}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.filters .f{font-size:12px}
+.mrow{display:none}
+@media(max-width:720px){.desk{display:none}.mrow{display:block}}
+.mcard{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
+.mcard .h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.mcard .d{font-size:13px;color:var(--mut)}
+/* dialogs */
+.dlg{position:fixed;inset:0;background:#0b1f3acc;display:none;align-items:flex-start;justify-content:center;z-index:100;padding:5vh 12px;overflow-y:auto}
+.dlg.on{display:flex}
+.dlg .box{background:#fff;border-radius:14px;padding:18px;max-width:560px;width:100%}
+.dlg .box.wide{max-width:900px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:9px;opacity:0;transition:.2s;pointer-events:none;z-index:200;max-width:90vw}
+.toast.on{opacity:1}
+/* lock screen */
+#lock{position:fixed;inset:0;background:var(--navy);color:#fff;z-index:150;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#lock .box{background:#fff;color:var(--ink);border-radius:14px;padding:22px;max-width:420px;width:100%}
+#lock h1{font-size:22px;margin:0 0 4px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:6px 0}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.audit-ch{font-size:12px;color:var(--mut)}
+/* report */
+#rep{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+#rep h1{font-size:20px;margin:0}
+#rep h3{margin:18px 0 6px;font-size:15px;background:var(--navy);color:#fff;padding:5px 9px;border-radius:5px}
+#rep .meta{font-size:13px;color:var(--mut)}
+#rep table{font-size:12.5px}
+.rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.rk div{border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+.rk b{display:block;font-size:20px}
+.rk span{font-size:12px;color:var(--mut)}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;padding:0}
+  .top,.tabs,.noprint,.toast,.dlg,#lock{display:none!important}
+  main{padding:0;max-width:none}
+  #rep{border:0;padding:0}
+  #rep h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  th{position:static}
+  tr{break-inside:avoid}
+  .view:not(#v-reports){display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="lock"></div>
+
+<header class="top">
+  <div class="top-row">
+    <div class="brand"><span id="vesselName">Ops Tracker</span><small>Cargo Lifting &amp; Personnel Transfer Log</small></div>
+    <div class="who"><span id="whoName"></span><button class="btn sm ghost" id="bLock" type="button">Lock</button></div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<main>
+  <section class="view" id="v-dash"></section>
+  <section class="view" id="v-cargo"></section>
+  <section class="view" id="v-pax"></section>
+  <section class="view" id="v-records"></section>
+  <section class="view" id="v-reports"></section>
+  <section class="view" id="v-checks"></section>
+  <section class="view" id="v-admin"></section>
+</main>
+
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fImport" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   Offshore Lifting & Personnel Transfer Tracker — single file, offline.
+   Records keeping tool only. Does not replace lift plans, permits,
+   cargo/personnel manifests, stability controls or transfer procedures.
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const isoDate=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>isoDate(new Date());
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const stamp=()=>{const d=new Date();return isoDate(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(',','.'));return isFinite(n)?n:null};
+const fmtN=(n,d=0)=>n==null?'—':Number(n).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kgT=kg=>kg==null?'<span class="miss">MISSING</span>':fmtN(kg)+' kg <span class="hint">('+fmtN(kg/1000,2)+' t)</span>';
+const tonnes=kg=>fmtN(kg/1000,2)+' t';
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return isoDate(d)};
+const ymd6=iso=>iso.slice(2).replace(/-/g,'');
+
+const CATS=['Container','Basket','Pallet','Chemical','Equipment','Pipe','Tubular','Waste','Food Supply','General Cargo','Other'];
+const CSTAT=['Pending','Completed','Cancelled'];
+const PSTAT=['Scheduled','Departed','Arrived','Cancelled'];
+const DIRC={IN:'↓ INBOUND',OUT:'↑ OUTBOUND'};
+const DIRP={ON:'↓ ONBOARD',OFF:'↑ OFFBOARD'};
+const COL_IN='#0b7a45',COL_OUT='#c26a00';
+
+/* ---------- field definitions ---------- */
+const CF=[
+ {k:'date',l:'Date',t:'date',auto:1,need:1},
+ {k:'time',l:'Time of lift',t:'time',auto:1,need:1},
+ {k:'ref',l:'Lift reference no.',t:'text',need:1},
+ {k:'dayNo',l:'Lift no. for the day',t:'ro'},
+ {k:'desc',l:'Cargo description',t:'text',w:2,need:1,dl:'desc'},
+ {k:'cat',l:'Cargo category / type',t:'sel',opts:CATS,need:1},
+ {k:'qty',l:'Quantity',t:'num',need:1},
+ {k:'dir',l:'Cargo direction',t:'dirC',w:2,need:1},
+ {k:'wKg',l:'Cargo weight',t:'weight',w:2,need:1},
+ {k:'pickup',l:'Pickup location',t:'text',need:1,dl:'loc'},
+ {k:'dest',l:'Destination location',t:'text',need:1,dl:'loc'},
+ {k:'supplier',l:'Supplying vessel / installation',t:'text',need:1,dl:'unit'},
+ {k:'receiver',l:'Receiving vessel / installation',t:'text',need:1,dl:'unit'},
+ {k:'crane',l:'Crane identification',t:'text',need:1,dl:'crane'},
+ {k:'gear',l:'Lifting equipment / sling ref.',t:'text',need:1,dl:'gear'},
+ {k:'banksman',l:'Banksman name',t:'text',need:1,dl:'person'},
+ {k:'operator',l:'Crane operator name',t:'text',need:1,dl:'person'},
+ {k:'status',l:'Lifting operation status',t:'statC',w:4},
+ {k:'remarks',l:'Remarks',t:'area',w:4}
+];
+const PF=[
+ {k:'date',l:'Date',t:'date',auto:1,need:1},
+ {k:'ref',l:'Transfer reference no.',t:'text',need:1},
+ {k:'name',l:'Personnel name',t:'text',w:2,need:1,dl:'pname'},
+ {k:'pid',l:'Personnel ID / company ID',t:'text',dl:'pid'},
+ {k:'company',l:'Company',t:'text',need:1,dl:'company'},
+ {k:'position',l:'Position / job title',t:'text',need:1,dl:'position'},
+ {k:'count',l:'Number of personnel',t:'num',need:1},
+ {k:'dir',l:'Transfer direction',t:'dirP',w:2,need:1},
+ {k:'depLoc',l:'Departure location',t:'text',need:1,dl:'loc'},
+ {k:'arrLoc',l:'Arrival location',t:'text',need:1,dl:'loc'},
+ {k:'field',l:'Destination field',t:'text',need:1,dl:'field'},
+ {k:'install',l:'Offshore installation / platform',t:'text',need:1,dl:'unit'},
+ {k:'boat',l:'Boat name',t:'text',need:1,dl:'boat'},
+ {k:'boatReg',l:'Boat ID / registration no.',t:'text',need:1,dl:'boatReg'},
+ {k:'depTime',l:'Departure time',t:'time'},
+ {k:'arrTime',l:'Arrival time',t:'time'},
+ {k:'status',l:'Transfer status',t:'statP',w:4},
+ {k:'remarks',l:'Remarks',t:'area',w:4}
+];
+const LABEL=Object.fromEntries([...CF,...PF].map(f=>[f.k,f.l]));
+Object.assign(LABEL,{confirmedBy:'Completion confirmed by',confirmedAt:'Completion confirmed at',arrConfirmedBy:'Arrival confirmed by',arrConfirmedAt:'Arrival confirmed at',void:'Voided',voidReason:'Void reason',timeCorrected:'Date/time corrected'});
+
+/* ---------- state & storage (IndexedDB, localStorage fallback) ---------- */
+const DEF=()=>({v:1,vessel:'',users:[],cargo:[],pax:[],audit:[],pobBase:null,settings:{lockMin:15,pidRequired:false,transitAlertMin:180}});
+let S=DEF(),ME=null;
+const DB={name:'ops-tracker',db:null,
+ open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{if(!window.indexedDB)return rej('noidb');const r=indexedDB.open(this.name,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+ async get(){try{const d=await this.open();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result);q.onerror=rej})}catch(e){return localStorage.getItem('ops-tracker-state')}},
+ async put(v){try{const d=await this.open();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'state');t.oncomplete=res;t.onerror=rej})}catch(e){try{localStorage.setItem('ops-tracker-state',v)}catch(_){toast('Could not save on this device — export a backup now.')}}}
+};
+let svT;function save(){clearTimeout(svT);svT=setTimeout(()=>DB.put(JSON.stringify(S)),250)}
+
+/* ---------- access control ---------- */
+async function hashPin(pin,salt){const txt=salt+':'+pin;
+ if(window.crypto?.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return 'sha256:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return 'fnv:'+(h>>>0).toString(16)}
+const can=r=>!!ME&&(ME.roles.admin||!!ME.roles[r]);
+const isAdmin=()=>!!ME?.roles.admin;
+const canTime=()=>!!ME&&(ME.roles.admin||ME.roles.time);
+const canSeeId=()=>can('pax');
+const maskId=s=>!s?'':canSeeId()?s:'•••'+String(s).slice(-3);
+function roleText(r){return [r.admin&&'Admin',r.cargo&&'Banksman (cargo)',r.pax&&'Personnel transfer',r.time&&'May correct date/time'].filter(Boolean).join(', ')||'View only'}
+
+let idleT;function bumpIdle(){clearTimeout(idleT);if(ME)idleT=setTimeout(()=>{lock();toast('Locked after inactivity')},(S.settings.lockMin||15)*60000)}
+['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,bumpIdle,{passive:true}));
+function lock(){if(ME)logAudit('system','','Signed out','',[]);ME=null;renderLock()}
+$('bLock').onclick=lock;
+
+function renderLock(){
+ const L=$('lock');L.style.display='flex';
+ if(!S.users.length){
+  L.innerHTML=`<div class="box"><h1>First-time set-up</h1><p class="hint">Create the administrator account. Records stay on this device. Only signed-in users can see or change them.</p>
+  <div class="grid"><label class="f">Vessel name<input type="text" id="sVes" autocomplete="off"></label>
+  <label class="f">Your name<input type="text" id="sName" autocomplete="name"></label>
+  <label class="f">PIN (4–8 digits)<input type="password" id="sPin" inputmode="numeric" maxlength="8"></label>
+  <label class="f">Repeat PIN<input type="password" id="sPin2" inputmode="numeric" maxlength="8"></label>
+  <div class="chk"><input type="checkbox" checked disabled>Administrator, Banksman (cargo), Personnel transfer and date/time correction rights</div>
+  <button class="btn pri" id="sGo" type="button">Create and sign in</button><p class="hint" id="sMsg"></p></div></div>`;
+  $('sGo').onclick=async()=>{const n=$('sName').value.trim(),p=$('sPin').value;
+   if(!n)return $('sMsg').textContent='Enter your name.';
+   if(!/^\d{4,8}$/.test(p))return $('sMsg').textContent='PIN must be 4 to 8 digits.';
+   if(p!==$('sPin2').value)return $('sMsg').textContent='The PINs do not match.';
+   const u={id:uid(),name:n,roles:{admin:1,cargo:1,pax:1,time:1},active:true};u.pin=await hashPin(p,u.id);
+   S.vessel=$('sVes').value.trim();S.users.push(u);ME=u;logAudit('system','','User created',n+' (administrator)',[]);save();L.style.display='none';boot()};
+  return}
+ const act=S.users.filter(u=>u.active);
+ L.innerHTML=`<div class="box"><h1>${esc(S.vessel||'Ops Tracker')}</h1><p class="hint">Cargo Lifting &amp; Personnel Transfer Log — authorised users only</p>
+ <div class="grid"><label class="f">User<select id="lUser">${act.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
+ <label class="f">PIN<input type="password" id="lPin" inputmode="numeric" maxlength="8" autocomplete="current-password"></label>
+ <button class="btn pri" id="lGo" type="button">Sign in</button><p class="hint" id="lMsg"></p></div></div>`;
+ const last=localStorage.getItem('ops-last-user');if(last&&act.some(u=>u.id===last))$('lUser').value=last;
+ const go=async()=>{const u=S.users.find(x=>x.id===$('lUser').value);if(!u)return;
+  if(await hashPin($('lPin').value,u.id)!==u.pin){$('lMsg').textContent='Wrong PIN.';$('lPin').value='';return}
+  ME=u;localStorage.setItem('ops-last-user',u.id);logAudit('system','','Signed in','',[]);L.style.display='none';boot()};
+ $('lGo').onclick=go;$('lPin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('lPin').focus(),50);
+}
+
+/* ---------- audit ---------- */
+function logAudit(kind,ref,action,reason,changes){S.audit.push({at:stamp(),user:ME?.name||'—',kind,ref,action,reason:reason||'',changes:changes||[]});save()}
+function diff(a,b,keys){const ch=[];keys.forEach(k=>{const x=a[k]??'',y=b[k]??'';if(String(x)!==String(y))ch.push([k,x,y])});return ch}
+
+/* ---------- calculations ---------- */
+const live=a=>a.filter(r=>!r.void);
+function cargoFlags(r){const f=[];if(r.void)return f;
+ if(r.wKg==null)f.push(['Weight missing','b']);
+ const miss=CF.filter(d=>d.need&&d.k!=='wKg'&&(r[d.k]===''||r[d.k]==null)).map(d=>d.l);
+ if(miss.length)f.push(['Incomplete: '+miss.join(', '),'b']);
+ if(r.status==='Pending'&&r.date<today())f.push(['Pending from earlier date — confirm or cancel','w']);
+ if(r.status==='Completed'&&!r.confirmedBy)f.push(['Completed without confirmation','b']);
+ return f}
+function paxFlags(r){const f=[];if(r.void)return f;
+ const need=PF.filter(d=>d.need).map(d=>d.k);if(S.settings.pidRequired)need.push('pid');
+ const miss=need.filter(k=>r[k]===''||r[k]==null).map(k=>LABEL[k]);
+ if(miss.length)f.push(['Incomplete: '+miss.join(', '),'b']);
+ if((r.status==='Departed'||r.status==='Arrived')&&!r.depTime)f.push(['Departure time missing','b']);
+ if(r.status==='Departed'){const late=minsSince(r.date,r.depTime);f.push([late!=null&&late>S.settings.transitAlertMin?'Arrival not confirmed — overdue':'Awaiting arrival confirmation',late!=null&&late>S.settings.transitAlertMin?'b':'w'])}
+ if(r.status==='Scheduled'&&r.date<today())f.push(['Scheduled on earlier date — update status','w']);
+ if(r.status==='Arrived'&&(!r.arrTime||!r.arrConfirmedBy))f.push(['Arrival not verified','b']);
+ if(r.depTime&&r.arrTime&&r.arrTime<r.depTime)f.push(['Arrival before departure — check (overnight?)','w']);
+ return f}
+function minsSince(d,t){if(!d||!t)return null;return (Date.now()-new Date(d+'T'+t+':00').getTime())/60000}
+
+function cargoStats(list){const s={lifts:0,inL:0,outL:0,inKg:0,outKg:0,noW:0,pending:0,cancelled:0,cats:{},days:{}};
+ for(const r of live(list)){
+  if(r.status==='Pending'){s.pending++;continue}
+  if(r.status==='Cancelled'){s.cancelled++;continue}
+  s.lifts++;const w=r.wKg;const c=s.cats[r.cat||'Unspecified']??={lifts:0,inL:0,outL:0,kg:0,noW:0};c.lifts++;
+  if(r.dir==='IN'){s.inL++;c.inL++}else if(r.dir==='OUT'){s.outL++;c.outL++}
+  if(w==null){s.noW++;c.noW++}else{c.kg+=w;if(r.dir==='IN')s.inKg+=w;else if(r.dir==='OUT')s.outKg+=w}
+ }return s}
+function paxStats(list){const s={arrived:0,on:0,off:0,sched:0,dep:0,canc:0,boats:{},fields:{},status:{Scheduled:0,Departed:0,Arrived:0,Cancelled:0}};
+ for(const r of live(list)){const n=Number(r.count)||0;s.status[r.status]=(s.status[r.status]||0)+n;
+  if(r.status==='Scheduled')s.sched+=n;if(r.status==='Departed')s.dep+=n;if(r.status==='Cancelled')s.canc+=n;
+  if(r.status==='Arrived'){s.arrived+=n;if(r.dir==='ON')s.on+=n;else s.off+=n}
+  if(r.status==='Departed'||r.status==='Arrived'){
+   const b=s.boats[r.boat||'Unspecified']??={on:0,off:0,n:0,reg:r.boatReg||''};b.n+=n;r.dir==='ON'?b.on+=n:b.off+=n;
+   const fl=s.fields[r.field||'Unspecified']??={on:0,off:0,n:0};fl.n+=n;r.dir==='ON'?fl.on+=n:fl.off+=n}
+ }return s}
+function pob(){const b=S.pobBase;let on=0,off=0;
+ for(const r of live(S.pax)){if(r.status!=='Arrived')continue;const at=r.date+' '+(r.arrTime||'00:00');if(b&&at<b.at)continue;const n=Number(r.count)||0;r.dir==='ON'?on+=n:off+=n}
+ return {base:b?b.count:null,on,off,now:b?b.count+on-off:null}}
+const inTransit=()=>live(S.pax).filter(r=>r.status==='Departed');
+const inRange=(list,a,b)=>list.filter(r=>r.date>=a&&r.date<=b);
+
+/* ---------- UI helpers ---------- */
+let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2800)}
+function dlg(html,wide){$('dlgBox').className='box'+(wide?' wide':'');$('dlgBox').innerHTML=html;$('dlg').classList.add('on')}
+function closeDlg(){$('dlg').classList.remove('on')}
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+function ask(msg,okText,fn,opts={}){
+ dlg(`<h3>${msg}</h3>${opts.body||''}${opts.reason?`<label class="f">Reason (required, kept in the audit trail)<textarea id="askR"></textarea></label>`:''}<p class="hint" id="askM"></p>
+ <div class="actions"><button class="btn ${opts.danger?'danger':'pri'}" id="askOk" type="button">${okText}</button><button class="btn" type="button" onclick="closeDlg()">Back</button></div>`);
+ $('askOk').onclick=()=>{const r=opts.reason?$('askR').value.trim():'';if(opts.reason&&!r){$('askM').textContent='Give a reason.';return}
+  if(opts.check&&!opts.check()){return}fn(r)&&closeDlg()}}
+const dirTag=(d,map)=>d?`<span class="dir ${d}">${map[d]}</span>`:'<span class="miss">—</span>';
+const stPill=(r)=>r.void?'<span class="pill p-Void">VOID</span>':`<span class="pill p-${esc(r.status)}">${esc(r.status)}</span>`;
+const flagHtml=f=>f.map(([t,l])=>`<span class="flag${l==='w'?' w':''}">⚠ ${esc(t)}</span>`).join('');
+function bars(rows,opt={}){ // rows: [label, a, b] stacked IN/OUT, or [label,a]
+ if(!rows.length)return '<p class="empty">Nothing recorded.</p>';
+ const max=Math.max(...rows.map(r=>(r[1]||0)+(r[2]||0)),1);
+ return `<div class="bars">${rows.map(r=>{const tot=(r[1]||0)+(r[2]||0);
+  return `<div class="bar"><span>${esc(r[0])}</span><span class="t">${opt.single?`<i style="width:${r[1]/max*100}%;background:${opt.color||'#1d4477'}"></i>`:`<i style="width:${(r[1]||0)/max*100}%;background:${COL_IN}" title="In: ${r[1]}"></i><i style="width:${(r[2]||0)/max*100}%;background:${COL_OUT}" title="Out: ${r[2]}"></i>`}</span><span class="v">${opt.fmt?opt.fmt(tot,r):tot}</span></div>`}).join('')}</div>`}
+const legend=(a,b)=>`<div class="legend"><span><i style="background:${COL_IN}"></i>${a}</span><span><i style="background:${COL_OUT}"></i>${b}</span></div>`;
+function datalists(){const pick=(arr,keys)=>[...new Set(arr.flatMap(r=>keys.map(k=>r[k])).filter(Boolean))].sort().slice(0,300);
+ const L={desc:pick(S.cargo,['desc']),loc:pick([...S.cargo,...S.pax],['pickup','dest','depLoc','arrLoc']),unit:pick([...S.cargo,...S.pax],['supplier','receiver','install']),crane:pick(S.cargo,['crane']),gear:pick(S.cargo,['gear']),person:pick(S.cargo,['banksman','operator']),
+  pname:pick(S.pax,['name']),pid:canSeeId()?pick(S.pax,['pid']):[],company:pick(S.pax,['company']),position:pick(S.pax,['position']),field:pick(S.pax,['field']),boat:pick(S.pax,['boat']),boatReg:pick(S.pax,['boatReg'])};
+ return Object.entries(L).map(([k,v])=>`<datalist id="dl-${k}">${v.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('')}
+
+/* ---------- navigation ---------- */
+const VIEWS=[['dash','Dashboard','▦','Today'],['cargo','Cargo Lifts','⇅','Cargo'],['pax','Personnel','☺','People'],['records','Records','☰','Search'],['reports','Reports','⎙','Reports'],['checks','Checks','⚠','Checks'],['admin','Admin','⚙','Admin']];
+let VIEW='dash';
+function renderTabs(){const nf=allFlags().length;
+ $('tabs').innerHTML=VIEWS.map(([k,l,i,sh])=>`<button type="button" data-v="${k}" class="${VIEW===k?'on':''}"><span class="ico">${i}</span><span class="lg">${l}</span><span class="sh">${sh}</span>${k==='checks'&&nf?`<span class="badge">${nf}</span>`:''}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v))}
+function go(v){VIEW=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);renderTabs();R[v]();scrollTo(0,0)}
+function refresh(){renderTabs();R[VIEW]()}
+
+/* ---------- DASHBOARD ---------- */
+let dashDate=today();
+const R={};
+R.dash=()=>{const d=dashDate,c=cargoStats(S.cargo.filter(r=>r.date===d)),p=paxStats(S.pax.filter(r=>r.date===d)),pb=pob(),tr=inTransit();
+ const trN=tr.reduce((a,r)=>a+(Number(r.count)||0),0);
+ const boatsUsed=Object.keys(p.boats).filter(b=>b!=='Unspecified').length;
+ const catRows=Object.entries(c.cats).sort((a,b)=>b[1].lifts-a[1].lifts).map(([k,v])=>[k,v.inL,v.outL]);
+ const boatRows=Object.entries(p.boats).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>[k,v.on,v.off]);
+ const fieldRows=Object.entries(p.fields).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>[k,v.on,v.off]);
+ const stRows=PSTAT.map(s=>[s,p.status[s]||0]);
+ const nfl=allFlags().length;
+ $('v-dash').innerHTML=`<div class="sec-h"><h2>Daily operations</h2><span class="sp"></span>
+  <label class="f" style="flex-direction:row;align-items:center;gap:8px">Day <input type="date" id="dDate" value="${d}" style="width:auto"></label>
+  <button class="btn sm" type="button" id="dToday">Today</button></div>
+ ${nfl?`<div class="note bad">⚠ ${nfl} record(s) need attention — missing weights, incomplete fields or unconfirmed arrivals. <a href="#" onclick="go('checks');return false">Open Checks</a></div>`:''}
+ <div class="note">Totals count <b>actual</b> movements only: lifts marked <b>Completed</b> and transfers with a <b>confirmed arrival</b>. Pending and scheduled movements are shown as planned.</div>
+ <div class="sec-h"><h2>⇅ Cargo operations</h2></div>
+ <div class="kpis">
+  <div class="kpi big"><div class="l">Total lifts completed</div><div class="n">${c.lifts}</div><div class="s">${c.pending} pending (planned) · ${c.cancelled} cancelled</div></div>
+  <div class="kpi in"><div class="l">↓ Inbound lifts</div><div class="n">${c.inL}</div></div>
+  <div class="kpi out"><div class="l">↑ Outbound lifts</div><div class="n">${c.outL}</div></div>
+  <div class="kpi in"><div class="l">↓ Inbound weight</div><div class="n">${fmtN(c.inKg/1000,2)} t</div><div class="s">${fmtN(c.inKg)} kg</div></div>
+  <div class="kpi out"><div class="l">↑ Outbound weight</div><div class="n">${fmtN(c.outKg/1000,2)} t</div><div class="s">${fmtN(c.outKg)} kg</div></div>
+  <div class="kpi"><div class="l">Total weight handled</div><div class="n">${fmtN((c.inKg+c.outKg)/1000,2)} t</div><div class="s">${fmtN(c.inKg+c.outKg)} kg</div></div>
+  ${c.noW?`<div class="kpi bad"><div class="l">Completed lifts with NO weight</div><div class="n">${c.noW}</div><div class="s">Not in weight totals</div></div>`:''}
+ </div>
+ <div class="two" style="margin-top:12px">
+  <div class="card"><h3>Cargo breakdown by category (completed lifts)</h3>${legend('Inbound','Outbound')}${bars(catRows)}</div>
+  <div class="card"><h3>Today's lifts</h3>${miniCargo(S.cargo.filter(r=>r.date===d&&!r.void))}</div>
+ </div>
+ <div class="sec-h"><h2>☺ Personnel operations</h2></div>
+ <div class="kpis">
+  <div class="kpi big"><div class="l">Personnel transferred (arrived)</div><div class="n">${p.arrived}</div><div class="s">${p.sched} scheduled · ${p.canc} cancelled</div></div>
+  <div class="kpi in"><div class="l">↓ Inbound (onboard)</div><div class="n">${p.on}</div></div>
+  <div class="kpi out"><div class="l">↑ Outbound (offboard)</div><div class="n">${p.off}</div></div>
+  <div class="kpi"><div class="l">Boats utilised</div><div class="n">${boatsUsed}</div></div>
+  <div class="kpi ${trN?'bad':''}"><div class="l">Still in transit (all days)</div><div class="n">${trN}</div><div class="s">Departed, arrival not confirmed</div></div>
+  <div class="kpi big"><div class="l">Personnel onboard (calculated)</div><div class="n">${pb.now==null?'—':pb.now}</div><div class="s">${pb.now==null?'Set a starting POB in Admin':'From POB '+pb.base+' at '+esc(S.pobBase.at)+' +'+pb.on+' / −'+pb.off+'. Check against the official POB list.'}</div></div>
+ </div>
+ <div class="two" style="margin-top:12px">
+  <div class="card"><h3>Personnel movement by boat</h3>${legend('Onboard','Offboard')}${bars(boatRows)}</div>
+  <div class="card"><h3>Personnel movement by offshore field</h3>${legend('Onboard','Offboard')}${bars(fieldRows)}</div>
+  <div class="card"><h3>Transfer status (persons, this day)</h3>${bars(stRows,{single:1})}</div>
+  <div class="card"><h3>In transit now</h3>${tr.length?`<div class="tw"><table><tr><th>Ref</th><th>Name</th><th>Dir</th><th>Boat</th><th>Departed</th><th class="noprint"></th></tr>${tr.map(r=>`<tr><td class="ref">${esc(r.ref)}</td><td>${esc(r.name)}${r.count>1?' ×'+r.count:''}</td><td>${dirTag(r.dir,DIRP)}</td><td>${esc(r.boat)}</td><td>${esc(r.date)} ${esc(r.depTime)}</td><td>${can('pax')?`<button class="btn sm ok" type="button" onclick="confirmArrival('${r.id}')">Confirm arrival</button>`:''}</td></tr>`).join('')}</table></div>`:'<p class="empty">Nobody in transit.</p>'}</div>
+ </div>`;
+ $('dDate').onchange=e=>{dashDate=e.target.value||today();R.dash()};$('dToday').onclick=()=>{dashDate=today();R.dash()};
+};
+function miniCargo(list){if(!list.length)return '<p class="empty">No lifts recorded.</p>';
+ list=[...list].sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+ return `<div class="tw"><table><tr><th>#</th><th>Time</th><th>Cargo</th><th>Dir</th><th class="num">Weight</th><th>Status</th></tr>${list.map(r=>`<tr><td>${r.dayNo||''}</td><td>${esc(r.time)}</td><td>${esc(r.desc)}</td><td>${dirTag(r.dir,{IN:'↓ IN',OUT:'↑ OUT'})}</td><td class="num">${r.wKg==null?'<span class="miss">MISSING</span>':fmtN(r.wKg)+' kg'}</td><td>${stPill(r)}</td></tr>`).join('')}</table></div>`}
+
+/* ---------- FORMS ---------- */
+let editing={cargo:null,pax:null};let draft={cargo:null,pax:null};let timeUnlocked={cargo:false,pax:false};
+function nextDayNo(date,exceptId){return Math.max(0,...S.cargo.filter(r=>r.date===date&&r.id!==exceptId).map(r=>r.dayNo||0))+1}
+function nextRef(kind,date){const pre=(kind==='cargo'?'L':'T')+ymd6(date)+'-';const list=kind==='cargo'?S.cargo:S.pax;let n=list.filter(r=>r.ref.startsWith(pre)).length+1;while(list.some(r=>r.ref.toUpperCase()===(pre+pad(n)).toUpperCase()))n++;return pre+pad(n)}
+function newCargo(carry){const d=today();const r={id:'',ref:'',date:d,time:nowHM(),dayNo:nextDayNo(d),desc:'',cat:'',qty:1,dir:'',wKg:null,wUnit:'kg',wRaw:'',pickup:'',dest:'',supplier:'',receiver:'',crane:'',gear:'',banksman:ME.roles.cargo?ME.name:'',operator:'',status:'Pending',remarks:''};
+ if(carry)['cat','dir','pickup','dest','supplier','receiver','crane','gear','banksman','operator'].forEach(k=>r[k]=carry[k]);r.ref=nextRef('cargo',d);return r}
+function newPax(carry){const d=today();const r={id:'',ref:'',date:d,name:'',pid:'',company:'',position:'',count:1,dir:'',depLoc:'',arrLoc:'',field:'',install:'',boat:'',boatReg:'',depTime:'',arrTime:'',status:'Scheduled',remarks:''};
+ if(carry)['dir','depLoc','arrLoc','field','install','boat','boatReg','depTime','status'].forEach(k=>r[k]=carry[k]);if(r.status==='Arrived')r.status='Departed';r.ref=nextRef('pax',d);return r}
+
+function fieldHtml(kind,f,r){const id=kind+'-'+f.k;const ro=f.auto&&!timeUnlocked[kind];const v=r[f.k]??'';const need=f.need?'<span class="req"> *</span>':'';
+ const cls='f'+(f.w===2?' w2':f.w===4?' w4':'');
+ switch(f.t){
+  case 'date':case 'time':return `<label class="${cls}"><span>${f.l}${need}</span><input type="${f.t}" id="${id}" value="${esc(v)}" ${ro?'readonly':''}>${f.k==='depTime'||f.k==='arrTime'?`<button class="btn sm" type="button" onclick="setNow('${id}')" style="margin-top:4px;width:max-content">Now</button>`:''}</label>`;
+  case 'ro':return `<label class="${cls}">${f.l}<input type="text" id="${id}" value="${esc(v)}" readonly></label>`;
+  case 'text':return `<label class="${cls}"><span>${f.l}${need}</span><input type="text" id="${id}" value="${esc(f.k==='pid'&&!canSeeId()?maskId(v):v)}" ${f.dl?`list="dl-${f.dl}"`:''} autocomplete="off"></label>`;
+  case 'num':return `<label class="${cls}"><span>${f.l}${need}</span><input type="number" id="${id}" value="${esc(v)}" min="1" step="1" inputmode="numeric"></label>`;
+  case 'area':return `<label class="${cls}">${f.l}<textarea id="${id}">${esc(v)}</textarea></label>`;
+  case 'sel':return `<label class="${cls}"><span>${f.l}${need}</span><select id="${id}"><option value="">— select —</option>${f.opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  case 'dirC':case 'dirP':{const m=f.t==='dirC'?DIRC:DIRP;return `<div class="${cls}"><span>${f.l}${need}</span><div class="seg" id="${id}">${Object.entries(m).map(([k,l])=>`<button type="button" class="${k}${v===k?' on':''}" data-v="${k}">${l}</button>`).join('')}</div><span class="hint">${f.t==='dirC'?'Inbound = lifted onto this vessel · Outbound = lifted off this vessel':'Onboard = arriving on this vessel · Offboard = leaving this vessel'}</span></div>`}
+  case 'weight':return `<div class="${cls}"><span>${f.l} (kg or tonnes)${need}</span><div class="wrow"><input type="number" id="${id}" value="${esc(r.wRaw??'')}" min="0" step="any" inputmode="decimal" placeholder="Enter actual weight from manifest / load cell"><select id="${id}-u"><option value="kg" ${r.wUnit!=='t'?'selected':''}>kg</option><option value="t" ${r.wUnit==='t'?'selected':''}>tonnes</option></select></div><span class="hint" id="${id}-conv">${weightHint(r.wRaw,r.wUnit)}</span></div>`;
+  case 'statC':case 'statP':{const opts=f.t==='statC'?CSTAT:PSTAT;return `<div class="${cls}">${f.l}<div class="seg" id="${id}">${opts.map(o=>`<button type="button" data-v="${o}" class="${v===o?'on':''}">${o}</button>`).join('')}</div><span class="hint">${f.t==='statC'?'A lift is only marked Completed after you confirm it.':'Arrived needs an arrival time and your confirmation.'}</span></div>`}
+ }}
+function weightHint(raw,u){const n=num(raw);if(n==null)return 'Leave blank if the weight is not known — the record will be flagged. Never estimate.';const kg=u==='t'?n*1000:n;return '= '+fmtN(kg)+' kg = '+fmtN(kg/1000,3)+' t'}
+function setNow(id){$(id).value=nowHM()}
+
+function renderForm(kind){const isC=kind==='cargo';const F=isC?CF:PF;const r=draft[kind];const ed=editing[kind];
+ const permitted=can(isC?'cargo':'pax');
+ if(!permitted)return `<div class="card"><p class="empty">Your account can view ${isC?'cargo':'personnel'} records but cannot add or change them.</p></div>`;
+ return `<div class="card" id="${kind}-card"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">${ed?'Edit '+esc(r.ref):isC?'New cargo lift':'New personnel transfer'}</h3><span class="sp"></span>
+  ${canTime()?`<button class="btn sm" type="button" id="${kind}-tu">${timeUnlocked[kind]?'🔓 Date/time unlocked':'🔒 Correct date/time'}</button>`:'<span class="hint">Date/time recorded automatically</span>'}</div>
+  ${timeUnlocked[kind]?`<label class="f" style="margin-bottom:10px">Reason for date/time correction<span class="req"> *</span><input type="text" id="${kind}-tr" value="${esc(r._tReason||'')}" placeholder="e.g. lift recorded late, actual time 14:20 per crane log"></label>`:''}
+  <div class="form">${F.map(f=>fieldHtml(kind,f,r)).join('')}</div>
+  ${ed?`<label class="f" style="margin-top:10px">Reason for this edit<span class="req"> *</span><input type="text" id="${kind}-er" placeholder="Required — kept in the audit trail"></label>`:''}
+  <p class="hint" id="${kind}-msg"></p>
+  <div class="actions"><button class="btn pri" type="button" id="${kind}-save">${ed?'Save changes':'Save record'}</button>
+  ${ed?'':`<button class="btn" type="button" id="${kind}-save2">${isC?'Save &amp; next lift (keep crane / crew)':'Save &amp; add next person (same boat)'}</button>`}
+  <button class="btn" type="button" id="${kind}-clear">${ed?'Cancel edit':'Clear form'}</button></div></div>`}
+
+function bindForm(kind){const isC=kind==='cargo';const F=isC?CF:PF;if(!can(isC?'cargo':'pax'))return;
+ F.forEach(f=>{const el=$(kind+'-'+f.k);if(!el)return;
+  if(f.t==='dirC'||f.t==='dirP'||f.t==='statC'||f.t==='statP'){el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(f.k==='status'&&b.dataset.v===(isC?'Completed':'Arrived')){readForm(kind);return isC?confirmCompleteDraft():confirmArrivalDraft()}
+    if(f.k==='status'&&!isC&&b.dataset.v==='Departed'&&!$('pax-depTime').value)$('pax-depTime').value=nowHM();
+    el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    if(f.k==='status'&&isC)draft.cargo.status=b.dataset.v})}
+  else el.addEventListener('input',()=>{el.classList.remove('bad-in');if(f.t==='weight')$(kind+'-wKg-conv').textContent=weightHint(el.value,$(kind+'-wKg-u').value)})});
+ if(isC){$('cargo-wKg-u').onchange=()=>$('cargo-wKg-conv').textContent=weightHint($('cargo-wKg').value,$('cargo-wKg-u').value);
+  $('cargo-date').onchange=()=>{if(!editing.cargo){const d=$('cargo-date').value;$('cargo-dayNo').value=nextDayNo(d);$('cargo-ref').value=nextRef('cargo',d)}}}
+ else{$('pax-boat').onchange=()=>{const b=$('pax-boat').value;if(!$('pax-boatReg').value){const prev=[...S.pax].reverse().find(r=>r.boat===b&&r.boatReg);if(prev)$('pax-boatReg').value=prev.boatReg}};
+  $('pax-date').onchange=()=>{if(!editing.pax)$('pax-ref').value=nextRef('pax',$('pax-date').value)}}
+ const tu=$(kind+'-tu');if(tu)tu.onclick=()=>{readForm(kind);timeUnlocked[kind]=!timeUnlocked[kind];R[kind]()};
+ $(kind+'-save').onclick=()=>saveRecord(kind,false);
+ if($(kind+'-save2'))$(kind+'-save2').onclick=()=>saveRecord(kind,true);
+ $(kind+'-clear').onclick=()=>{editing[kind]=null;timeUnlocked[kind]=false;draft[kind]=isC?newCargo():newPax();R[kind]()};
+}
+function segVal(id){const b=$(id)?.querySelector('button.on');return b?b.dataset.v:''}
+function readForm(kind){const isC=kind==='cargo';const F=isC?CF:PF;const r=draft[kind];
+ F.forEach(f=>{const el=$(kind+'-'+f.k);if(!el)return;
+  if(f.t.startsWith('dir')||f.t.startsWith('stat'))r[f.k]=segVal(kind+'-'+f.k)||(f.k==='status'?r.status:'');
+  else if(f.t==='weight'){r.wRaw=el.value.trim();r.wUnit=$(kind+'-wKg-u').value;const n=num(r.wRaw);r.wKg=n==null?null:Math.round((r.wUnit==='t'?n*1000:n)*1000)/1000}
+  else if(f.t==='num'&&f.k!=='dayNo'){const n=num(el.value);r[f.k]=n==null?'':n}
+  else if(f.k==='pid'&&!canSeeId()){/* masked: keep */}
+  else if(f.t!=='ro')r[f.k]=el.value.trim()});
+ if($(kind+'-tr'))r._tReason=$(kind+'-tr').value.trim();
+ if(isC&&r.status!=='Completed'){r.confirmedBy='';r.confirmedAt=''}
+ if(!isC&&r.status!=='Arrived'){r.arrConfirmedBy='';r.arrConfirmedAt=''}
+ return r}
+
+function validate(kind,r){const isC=kind==='cargo';const list=isC?S.cargo:S.pax;const errs=[];const mark=k=>$(kind+'-'+k)?.classList.add('bad-in');
+ if(!r.ref){errs.push('Reference number is required.');mark('ref')}
+ else if(list.some(x=>x.id!==r.id&&x.ref.trim().toUpperCase()===r.ref.trim().toUpperCase())){errs.push('Reference '+r.ref+' already exists. References must be unique.');mark('ref')}
+ if(!r.date){errs.push('Date is required.');mark('date')}
+ if(!r.dir)errs.push('Choose the '+(isC?'cargo':'transfer')+' direction.');
+ if(isC){if(!r.desc){errs.push('Cargo description is required.');mark('desc')}
+  if(r.wRaw!==''&&(r.wKg==null||r.wKg<=0)){errs.push('Weight must be a positive number, or left blank if unknown.');mark('wKg')}
+  if(r.qty!==''&&!(r.qty>=1&&Number.isInteger(r.qty))){errs.push('Quantity must be a whole number of 1 or more.');mark('qty')}}
+ else{if(!r.name){errs.push('Personnel name is required.');mark('name')}
+  if(!(r.count>=1&&Number.isInteger(r.count))){errs.push('Number of personnel must be a whole number of 1 or more.');mark('count')}
+  if(r.status==='Arrived'&&!r.arrTime){errs.push('Arrival time is needed to mark Arrived.');mark('arrTime')}
+  if(r.status==='Arrived'&&!r.arrConfirmedBy)errs.push('Arrival must be confirmed — use the Arrived button.');
+  if(r.status==='Departed'&&!r.depTime){errs.push('Departure time is needed to mark Departed.');mark('depTime')}}
+ if(isC&&r.status==='Completed'&&!r.confirmedBy)errs.push('Completion must be confirmed — use the Completed button.');
+ if(timeUnlocked[kind]&&!r._tReason)errs.push('Give a reason for the date/time correction.');
+ return errs}
+
+const CKEYS=['ref','date','time','dayNo','desc','cat','qty','dir','wKg','wUnit','pickup','dest','supplier','receiver','crane','gear','banksman','operator','status','confirmedBy','confirmedAt','remarks'];
+const PKEYS=['ref','date','name','pid','company','position','count','dir','depLoc','arrLoc','field','install','boat','boatReg','depTime','arrTime','status','arrConfirmedBy','arrConfirmedAt','remarks'];
+function saveRecord(kind,next){const isC=kind==='cargo';const r=readForm(kind);const ed=editing[kind];
+ const errs=validate(kind,r);if(errs.length){$(kind+'-msg').innerHTML='<span class="miss">'+errs.map(esc).join('<br>')+'</span>';return}
+ const list=isC?S.cargo:S.pax;const keys=isC?CKEYS:PKEYS;
+ if(ed){const reason=$(kind+'-er').value.trim();if(!reason){$(kind+'-er').classList.add('bad-in');$(kind+'-msg').innerHTML='<span class="miss">Give a reason for the edit.</span>';return}
+  const old=list.find(x=>x.id===ed);
+  if(isC&&r.date!==old.date)r.dayNo=nextDayNo(r.date,old.id);
+  const ch=diff(old,r,keys);if(!ch.length){toast('No changes to save.');return}
+  if(timeUnlocked[kind])r.timeCorrected=true;
+  const tr=timeUnlocked[kind]?' | Date/time correction: '+r._tReason:'';
+  Object.assign(old,Object.fromEntries(keys.map(k=>[k,r[k]])),{timeCorrected:old.timeCorrected||!!r.timeCorrected,updatedAt:stamp(),updatedBy:ME.name});
+  logAudit(kind,old.ref,'Edited',reason+tr,ch);toast('Changes saved — '+old.ref);
+  editing[kind]=null;timeUnlocked[kind]=false;draft[kind]=isC?newCargo():newPax();
+ }else{const rec=Object.fromEntries(keys.map(k=>[k,r[k]??'']));
+  rec.id=uid();rec.createdAt=stamp();rec.createdBy=ME.name;rec.void=false;if(isC){rec.wKg=r.wKg;rec.dayNo=nextDayNo(r.date)}
+  if(timeUnlocked[kind])rec.timeCorrected=true;
+  list.push(rec);logAudit(kind,rec.ref,'Created',timeUnlocked[kind]?'Date/time entered manually: '+r._tReason:'',[]);
+  const fl=(isC?cargoFlags:paxFlags)(rec);toast('Saved '+rec.ref+(fl.length?' — flagged: '+fl[0][0]:''));
+  timeUnlocked[kind]=false;draft[kind]=next?(isC?newCargo(rec):newPax(rec)):(isC?newCargo():newPax())}
+ save();refresh();setTimeout(()=>$(kind+(isC?'-desc':'-name'))?.focus(),60)}
+
+/* confirmations (never automatic) */
+function confirmCompleteDraft(){const r=draft.cargo;
+ ask('Confirm lift '+esc(r.ref)+' is COMPLETED?','Confirm completed',()=>{r.status='Completed';r.confirmedBy=ME.name;r.confirmedAt=stamp();R.cargo();toast('Marked completed — press Save to record it.');return true},
+ {body:confirmBody(r),check:()=>$('cfChk').checked||(toast('Tick the confirmation box.'),false)})}
+function confirmBody(r){return `<p>${esc(r.desc||'(no description)')} · ${dirTag(r.dir,DIRC)} · ${kgT(r.wKg)}</p>${r.wKg==null?'<div class="note bad">No weight is recorded. The lift will be flagged and left out of weight totals until the actual weight is entered.</div>':''}
+ <div class="chk"><input type="checkbox" id="cfChk"><label for="cfChk">I witnessed / verified that this load was landed and released, and the lift is complete.</label></div>`}
+function confirmComplete(id){const r=S.cargo.find(x=>x.id===id);if(!r||!can('cargo'))return;
+ ask('Confirm lift '+esc(r.ref)+' is COMPLETED?','Confirm completed',()=>{const old={...r};r.status='Completed';r.confirmedBy=ME.name;r.confirmedAt=stamp();logAudit('cargo',r.ref,'Lift completion confirmed','',diff(old,r,CKEYS));save();refresh();toast(r.ref+' completed');return true},
+ {body:confirmBody(r),check:()=>$('cfChk').checked||(toast('Tick the confirmation box.'),false)})}
+function arrivalBody(r){return `<p>${esc(r.name)}${r.count>1?' ×'+r.count:''} · ${dirTag(r.dir,DIRP)} · ${esc(r.boat||'boat not recorded')}</p>
+ <label class="f">Actual arrival time<input type="time" id="cfT" value="${esc(r.arrTime||nowHM())}"></label>
+ <div class="chk"><input type="checkbox" id="cfChk"><label for="cfChk">I have verified that ${r.count>1?'these persons have':'this person has'} arrived at ${esc(r.arrLoc||'the arrival location')}.</label></div>`}
+function confirmArrivalDraft(){const r=draft.pax;
+ ask('Confirm arrival — '+esc(r.ref),'Confirm arrival',()=>{r.arrTime=$('cfT').value;r.status='Arrived';r.arrConfirmedBy=ME.name;r.arrConfirmedAt=stamp();if(!r.depTime)r.depTime='';R.pax();toast('Arrival confirmed — press Save to record it.');return true},
+ {body:arrivalBody(r),check:()=>($('cfChk').checked&&$('cfT').value)||(toast('Enter the arrival time and tick the confirmation box.'),false)})}
+function confirmArrival(id){const r=S.pax.find(x=>x.id===id);if(!r||!can('pax'))return;
+ ask('Confirm arrival — '+esc(r.ref),'Confirm arrival',()=>{const old={...r};r.arrTime=$('cfT').value;r.status='Arrived';r.arrConfirmedBy=ME.name;r.arrConfirmedAt=stamp();logAudit('pax',r.ref,'Arrival confirmed','',diff(old,r,PKEYS));save();refresh();toast(r.ref+' arrival confirmed');return true},
+ {body:arrivalBody(r),check:()=>($('cfChk').checked&&$('cfT').value)||(toast('Enter the arrival time and tick the confirmation box.'),false)})}
+function markDeparted(id){const r=S.pax.find(x=>x.id===id);if(!r||!can('pax'))return;
+ ask('Mark '+esc(r.ref)+' as DEPARTED?','Mark departed',()=>{const old={...r};r.depTime=$('cfT').value;r.status='Departed';logAudit('pax',r.ref,'Departure recorded','',diff(old,r,PKEYS));save();refresh();return true},
+ {body:`<p>${esc(r.name)} · ${esc(r.boat)}</p><label class="f">Actual departure time<input type="time" id="cfT" value="${esc(r.depTime||nowHM())}"></label>`,check:()=>!!$('cfT').value})}
+function setStatus(kind,id,st){const list=kind==='cargo'?S.cargo:S.pax;const r=list.find(x=>x.id===id);
+ ask('Mark '+esc(r.ref)+' as '+st.toUpperCase()+'?','Mark '+st.toLowerCase(),reason=>{const old={...r};r.status=st;if(kind==='cargo'){r.confirmedBy='';r.confirmedAt=''}else if(st!=='Arrived'){r.arrConfirmedBy='';r.arrConfirmedAt=''}
+  logAudit(kind,r.ref,'Status → '+st,reason,diff(old,r,kind==='cargo'?CKEYS:PKEYS));save();refresh();return true},{reason:true})}
+function editRec(kind,id){const list=kind==='cargo'?S.cargo:S.pax;const r=list.find(x=>x.id===id);if(!r)return;
+ editing[kind]=id;timeUnlocked[kind]=false;draft[kind]={...r,wRaw:r.wKg==null?'':(r.wUnit==='t'?r.wKg/1000:r.wKg)};go(kind);setTimeout(()=>$(kind+'-card')?.scrollIntoView({behavior:'smooth'}),50)}
+function voidRec(kind,id){const list=kind==='cargo'?S.cargo:S.pax;const r=list.find(x=>x.id===id);
+ ask((r.void?'Restore ':'Void ')+esc(r.ref)+'?',r.void?'Restore record':'Void record',reason=>{r.void=!r.void;r.voidReason=r.void?reason:'';logAudit(kind,r.ref,r.void?'Voided':'Restored',reason,[['void',!r.void,r.void]]);save();refresh();return true},
+ {reason:true,danger:!r.void,body:'<p class="hint">Records are never deleted. A voided record stays in history and the audit trail but is left out of all totals. Its reference cannot be reused.</p>'})}
+function showHist(kind,ref){const a=S.audit.filter(x=>x.kind===kind&&x.ref===ref);
+ dlg(`<h3>History — ${esc(ref)}</h3>${auditTable(a)}<div class="actions"><button class="btn" type="button" onclick="closeDlg()">Close</button></div>`,true)}
+function auditTable(a){if(!a.length)return '<p class="empty">No entries.</p>';
+ return `<div class="tw"><table><tr><th>When</th><th>User</th><th>Record</th><th>Action</th><th>Reason / changes</th></tr>${[...a].reverse().map(x=>`<tr><td style="white-space:nowrap">${esc(x.at)}</td><td>${esc(x.user)}</td><td class="ref">${esc(x.ref)}</td><td>${esc(x.action)}</td><td>${esc(x.reason)}${x.changes.length?`<div class="audit-ch">${x.changes.map(([k,f,t])=>`${esc(LABEL[k]||k)}: “${esc(k==='pid'?maskId(f):f)}” → “${esc(k==='pid'?maskId(t):t)}”`).join('<br>')}</div>`:''}</td></tr>`).join('')}</table></div>`}
+
+/* ---------- registers ---------- */
+function rowActions(kind,r){const isC=kind==='cargo';if(!can(isC?'cargo':'pax'))return `<button class="btn sm" type="button" onclick="showHist('${kind}','${esc(r.ref)}')">History</button>`;
+ const b=[];if(!r.void){
+  if(isC&&r.status==='Pending')b.push(`<button class="btn sm ok" type="button" onclick="confirmComplete('${r.id}')">✓ Completed</button>`);
+  if(!isC&&r.status==='Scheduled')b.push(`<button class="btn sm" type="button" onclick="markDeparted('${r.id}')">Departed</button>`);
+  if(!isC&&r.status==='Departed')b.push(`<button class="btn sm ok" type="button" onclick="confirmArrival('${r.id}')">✓ Confirm arrival</button>`);
+  if(r.status!=='Cancelled')b.push(`<button class="btn sm" type="button" onclick="setStatus('${kind}','${r.id}','Cancelled')">Cancel</button>`);
+  b.push(`<button class="btn sm" type="button" onclick="editRec('${kind}','${r.id}')">Edit</button>`)}
+ b.push(`<button class="btn sm" type="button" onclick="showHist('${kind}','${esc(r.ref)}')">History</button>`);
+ if(isAdmin())b.push(`<button class="btn sm" type="button" onclick="voidRec('${kind}','${r.id}')">${r.void?'Restore':'Void'}</button>`);
+ return `<div class="actions" style="margin:0;gap:4px">${b.join('')}</div>`}
+function cargoTable(list,opt={}){if(!list.length)return '<p class="empty">No cargo lifts match.</p>';
+ list=[...list].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ const desk=`<div class="tw desk"><table><thead><tr><th>Date</th><th>Time</th><th>#</th><th>Lift ref</th><th>Cargo</th><th>Category</th><th>Dir</th><th class="num">Weight</th><th class="num">Qty</th><th>From → To</th><th>Crane / gear</th><th>Banksman / operator</th><th>Status</th><th>Remarks / flags</th>${opt.noAct?'':'<th class="noprint"></th>'}</tr></thead><tbody>
+ ${list.map(r=>`<tr class="${r.void?'void':''}"><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.time)}${r.timeCorrected?' <span class="hint" title="Date/time corrected manually">✎</span>':''}</td><td>${r.dayNo||''}</td><td class="ref">${esc(r.ref)}</td><td>${esc(r.desc)}</td><td>${esc(r.cat)||'<span class="miss">—</span>'}</td><td>${dirTag(r.dir,{IN:'↓ IN',OUT:'↑ OUT'})}</td><td class="num">${kgT(r.wKg)}</td><td class="num">${esc(r.qty)}</td><td>${esc(r.pickup)} → ${esc(r.dest)}<div class="hint">${esc(r.supplier)} → ${esc(r.receiver)}</div></td><td>${esc(r.crane)}<div class="hint">${esc(r.gear)}</div></td><td>${esc(r.banksman)}<div class="hint">${esc(r.operator)}</div></td><td>${stPill(r)}${r.confirmedBy?`<div class="hint">✓ ${esc(r.confirmedBy)}</div>`:''}</td><td>${esc(r.remarks)}${r.void?`<div class="hint">Void: ${esc(r.voidReason)}</div>`:''} ${flagHtml(cargoFlags(r))}</td>${opt.noAct?'':`<td class="noprint">${rowActions('cargo',r)}</td>`}</tr>`).join('')}</tbody></table></div>`;
+ const mob=`<div class="mrow">${list.map(r=>`<div class="mcard" style="${r.void?'opacity:.55':''}"><div class="h"><span class="ref">${esc(r.ref)}</span>${dirTag(r.dir,DIRC)}${stPill(r)}<span class="hint">${esc(r.date)} ${esc(r.time)} · #${r.dayNo||''}</span></div>
+  <div><b>${esc(r.desc)}</b> · ${esc(r.cat)} · qty ${esc(r.qty)}</div><div>${kgT(r.wKg)}</div><div class="d">${esc(r.pickup)} → ${esc(r.dest)} · ${esc(r.crane)} · ${esc(r.banksman)}</div>${flagHtml(cargoFlags(r))}${opt.noAct?'':rowActions('cargo',r)}</div>`).join('')}</div>`;
+ return desk+mob}
+function paxTable(list,opt={}){if(!list.length)return '<p class="empty">No personnel transfers match.</p>';
+ list=[...list].sort((a,b)=>(b.date+(b.depTime||'')).localeCompare(a.date+(a.depTime||'')));
+ const desk=`<div class="tw desk"><table><thead><tr><th>Date</th><th>Transfer ref</th><th>Name</th><th>ID</th><th>Company / position</th><th class="num">No.</th><th>Dir</th><th>From → To</th><th>Field / installation</th><th>Boat</th><th>Dep.</th><th>Arr.</th><th>Status</th><th>Remarks / flags</th>${opt.noAct?'':'<th class="noprint"></th>'}</tr></thead><tbody>
+ ${list.map(r=>`<tr class="${r.void?'void':''}"><td style="white-space:nowrap">${esc(r.date)}</td><td class="ref">${esc(r.ref)}</td><td>${esc(r.name)}</td><td>${esc(maskId(r.pid))}</td><td>${esc(r.company)}<div class="hint">${esc(r.position)}</div></td><td class="num">${esc(r.count)}</td><td>${dirTag(r.dir,{ON:'↓ ON',OFF:'↑ OFF'})}</td><td>${esc(r.depLoc)} → ${esc(r.arrLoc)}</td><td>${esc(r.field)}<div class="hint">${esc(r.install)}</div></td><td>${esc(r.boat)}<div class="hint">${esc(r.boatReg)}</div></td><td>${esc(r.depTime)||'—'}</td><td>${r.arrTime?esc(r.arrTime):r.status==='Departed'?'<span class="miss">awaiting</span>':'—'}</td><td>${stPill(r)}${r.arrConfirmedBy?`<div class="hint">✓ ${esc(r.arrConfirmedBy)}</div>`:''}</td><td>${esc(r.remarks)}${r.void?`<div class="hint">Void: ${esc(r.voidReason)}</div>`:''} ${flagHtml(paxFlags(r))}</td>${opt.noAct?'':`<td class="noprint">${rowActions('pax',r)}</td>`}</tr>`).join('')}</tbody></table></div>`;
+ const mob=`<div class="mrow">${list.map(r=>`<div class="mcard" style="${r.void?'opacity:.55':''}"><div class="h"><span class="ref">${esc(r.ref)}</span>${dirTag(r.dir,DIRP)}${stPill(r)}<span class="hint">${esc(r.date)}</span></div>
+  <div><b>${esc(r.name)}</b>${r.count>1?' ×'+r.count:''} · ${esc(r.company)} · ${esc(r.position)}</div><div class="d">${esc(r.depLoc)} → ${esc(r.arrLoc)} · ${esc(r.field)} · ${esc(r.boat)} · dep ${esc(r.depTime)||'—'} / arr ${esc(r.arrTime)||'—'}</div>${flagHtml(paxFlags(r))}${opt.noAct?'':rowActions('pax',r)}</div>`).join('')}</div>`;
+ return desk+mob}
+
+R.cargo=()=>{if(!draft.cargo)draft.cargo=newCargo();const d=today();const list=S.cargo.filter(r=>r.date===d);const s=cargoStats(list);
+ $('v-cargo').innerHTML=`${datalists()}<div class="sec-h"><h2>⇅ Cargo lifting register</h2></div>
+ <div class="kpis" style="margin-bottom:12px"><div class="kpi big"><div class="l">Lifts completed today</div><div class="n">${s.lifts}</div><div class="s">${s.pending} pending</div></div>
+ <div class="kpi in"><div class="l">↓ In today</div><div class="n">${tonnes(s.inKg)}</div><div class="s">${s.inL} lifts</div></div><div class="kpi out"><div class="l">↑ Out today</div><div class="n">${tonnes(s.outKg)}</div><div class="s">${s.outL} lifts</div></div>
+ ${s.noW?`<div class="kpi bad"><div class="l">No weight</div><div class="n">${s.noW}</div></div>`:''}</div>
+ ${renderForm('cargo')}
+ <div class="sec-h"><h2>Today's lifts — ${d}</h2><span class="sp"></span><button class="btn sm" type="button" onclick="go('records')">All records &amp; filters</button></div>${cargoTable(list)}`;
+ bindForm('cargo')};
+R.pax=()=>{if(!draft.pax)draft.pax=newPax();const d=today();const list=S.pax.filter(r=>r.date===d||r.status==='Departed');const s=paxStats(S.pax.filter(r=>r.date===d));const pb=pob();
+ $('v-pax').innerHTML=`${datalists()}<div class="sec-h"><h2>☺ Personnel transfer register</h2></div>
+ <div class="kpis" style="margin-bottom:12px"><div class="kpi big"><div class="l">Arrived today</div><div class="n">${s.arrived}</div><div class="s">${s.sched} scheduled</div></div>
+ <div class="kpi in"><div class="l">↓ Onboard</div><div class="n">${s.on}</div></div><div class="kpi out"><div class="l">↑ Offboard</div><div class="n">${s.off}</div></div>
+ <div class="kpi ${inTransit().length?'bad':''}"><div class="l">In transit</div><div class="n">${inTransit().reduce((a,r)=>a+(Number(r.count)||0),0)}</div></div>
+ <div class="kpi"><div class="l">POB (calculated)</div><div class="n">${pb.now??'—'}</div></div></div>
+ ${renderForm('pax')}
+ <div class="sec-h"><h2>Today's transfers &amp; anyone in transit</h2><span class="sp"></span><button class="btn sm" type="button" onclick="go('records')">All records &amp; filters</button></div>${paxTable(list)}`;
+ bindForm('pax')};
+
+/* ---------- RECORDS / SEARCH ---------- */
+let RF={kind:'cargo',from:'',to:'',q:'',dir:'',cat:'',status:'',boat:'',field:'',dest:'',voids:false};
+function filterRecs(){const isC=RF.kind==='cargo';const q=RF.q.toLowerCase();
+ return (isC?S.cargo:S.pax).filter(r=>(!RF.from||r.date>=RF.from)&&(!RF.to||r.date<=RF.to)&&(RF.voids||!r.void)&&(!RF.dir||r.dir===RF.dir)&&(!RF.status||r.status===RF.status)
+  &&(isC?(!RF.cat||r.cat===RF.cat)&&(!RF.dest||[r.dest,r.receiver].some(x=>(x||'').toLowerCase().includes(RF.dest.toLowerCase())))
+        :(!RF.boat||[r.boat,r.boatReg].some(x=>(x||'').toLowerCase().includes(RF.boat.toLowerCase())))&&(!RF.field||[r.field,r.install].some(x=>(x||'').toLowerCase().includes(RF.field.toLowerCase()))))
+  &&(!q||(isC?['ref','desc','cat','pickup','dest','supplier','receiver','crane','gear','banksman','operator','remarks']:['ref','name','company','position','depLoc','arrLoc','field','install','boat','boatReg','remarks'].concat(canSeeId()?['pid']:[])).some(k=>String(r[k]||'').toLowerCase().includes(q))))}
+R.records=()=>{const isC=RF.kind==='cargo';const res=filterRecs();
+ const sumC=isC?cargoStats(res):null,sumP=isC?null:paxStats(res);
+ $('v-records').innerHTML=`<div class="sec-h"><h2>☰ Search &amp; record management</h2><span class="sp"></span>
+ <div class="seg" id="rKind"><button type="button" data-v="cargo" class="${isC?'on':''}">Cargo lifts</button><button type="button" data-v="pax" class="${isC?'':'on'}">Personnel transfers</button></div></div>
+ <div class="card"><div class="filters">
+  <label class="f">Search text<input type="search" id="rq" value="${esc(RF.q)}" placeholder="${isC?'Lift ref, description, crane…':'Name'+(canSeeId()?', ID':'')+', ref, company…'}"></label>
+  <label class="f">From date<input type="date" id="rfrom" value="${RF.from}"></label><label class="f">To date<input type="date" id="rto" value="${RF.to}"></label>
+  <label class="f">Direction<select id="rdir"><option value="">All</option>${Object.entries(isC?DIRC:DIRP).map(([k,l])=>`<option value="${k}" ${RF.dir===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="f">Status<select id="rst"><option value="">All</option>${(isC?CSTAT:PSTAT).map(s=>`<option ${RF.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
+  ${isC?`<label class="f">Cargo type<select id="rcat"><option value="">All</option>${CATS.map(c=>`<option ${RF.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label class="f">Destination<input type="text" id="rdest" value="${esc(RF.dest)}"></label>`:
+  `<label class="f">Boat name / reg.<input type="text" id="rboat" value="${esc(RF.boat)}"></label><label class="f">Offshore field / installation<input type="text" id="rfield" value="${esc(RF.field)}"></label>`}
+  <label class="chk" style="align-self:end"><input type="checkbox" id="rvoid" ${RF.voids?'checked':''}>Show voided</label></div>
+  <div class="actions" style="margin-top:0"><button class="btn sm" type="button" id="rToday">Today</button><button class="btn sm" type="button" id="rWeek">Last 7 days</button><button class="btn sm" type="button" id="rClear">Clear filters</button><span class="sp"></span>
+  <button class="btn sm pri" type="button" id="rXlsx">Export results to Excel</button></div></div>
+ <div class="note">${res.length} record(s). ${isC?`Completed: ${sumC.lifts} lifts · ↓ ${tonnes(sumC.inKg)} · ↑ ${tonnes(sumC.outKg)}${sumC.noW?` · <b>${sumC.noW} without weight</b>`:''} · Pending ${sumC.pending}`:`Arrived: ${sumP.arrived} persons (↓ ${sumP.on} / ↑ ${sumP.off}) · Scheduled ${sumP.sched} · In transit ${sumP.dep}`}</div>
+ ${isC?cargoTable(res):paxTable(res)}`;
+ $('rKind').querySelectorAll('button').forEach(b=>b.onclick=()=>{RF.kind=b.dataset.v;RF.dir='';RF.status='';R.records()});
+ const bind=(id,k,ev='change')=>{const e=$(id);if(e)e.addEventListener(ev,()=>{RF[k]=e.type==='checkbox'?e.checked:e.value;R.records();if(ev==='input'){const n=$(id);n.focus();n.setSelectionRange(n.value.length,n.value.length)}})};
+ bind('rq','q','input');bind('rfrom','from');bind('rto','to');bind('rdir','dir');bind('rst','status');bind('rcat','cat');bind('rdest','dest','input');bind('rboat','boat','input');bind('rfield','field','input');bind('rvoid','voids');
+ $('rToday').onclick=()=>{RF.from=RF.to=today();R.records()};$('rWeek').onclick=()=>{RF.to=today();RF.from=addDays(today(),-6);R.records()};
+ $('rClear').onclick=()=>{RF={kind:RF.kind,from:'',to:'',q:'',dir:'',cat:'',status:'',boat:'',field:'',dest:'',voids:false};R.records()};
+ $('rXlsx').onclick=()=>{const sh=isC?[sheetCargo(res)]:[sheetPax(res,repIds&&canSeeId())];downloadXlsx(sh,'Records_'+RF.kind+'_'+today()+'.xlsx')};
+};
+
+/* ---------- CHECKS ---------- */
+function allFlags(){return [...S.cargo.map(r=>['cargo',r,cargoFlags(r)]),...S.pax.map(r=>['pax',r,paxFlags(r)])].filter(x=>x[2].length)}
+R.checks=()=>{const f=allFlags();const c=f.filter(x=>x[0]==='cargo').map(x=>x[1]),p=f.filter(x=>x[0]==='pax').map(x=>x[1]);
+ $('v-checks').innerHTML=`<div class="sec-h"><h2>⚠ Data checks — missing or unverified information</h2></div>
+ <div class="note">These records are kept as entered, but flagged. Nothing here is filled in or assumed automatically. Correct each record from its source (manifest, load cell, crane log, boat master, POB list).</div>
+ <div class="sec-h"><h2>Cargo (${c.length})</h2></div>${c.length?cargoTable(c):'<p class="empty">No cargo issues.</p>'}
+ <div class="sec-h"><h2>Personnel (${p.length})</h2></div>${p.length?paxTable(p):'<p class="empty">No personnel issues.</p>'}`};
+
+/* ---------- REPORTS ---------- */
+let RP={type:'daily',date:today()};let repIds=false;
+function period(){const d=RP.date;if(RP.type==='daily')return [d,d,'Daily report — '+d];
+ if(RP.type==='weekly'){const x=new Date(d+'T12:00:00');const dow=(x.getDay()+6)%7;const a=addDays(d,-dow),b=addDays(a,6);return [a,b,'Weekly operational summary — '+a+' to '+b]}
+ const a=d.slice(0,8)+'01';const x=new Date(a+'T12:00:00');x.setMonth(x.getMonth()+1);x.setDate(0);const b=isoDate(x);
+ return [a,b,'Monthly operational summary — '+new Date(a+'T12:00:00').toLocaleString('en-GB',{month:'long',year:'numeric'})]}
+function repData(){const [a,b,title]=period();const C=inRange(S.cargo,a,b),P=inRange(S.pax,a,b);
+ const days=[];for(let d=a;d<=b;d=addDays(d,1)){const cs=cargoStats(C.filter(r=>r.date===d)),ps=paxStats(P.filter(r=>r.date===d));days.push({d,cs,ps})}
+ return {a,b,title,C,P,cs:cargoStats(C),ps:paxStats(P),days}}
+R.reports=()=>{const D=repData();const {cs,ps}=D;
+ const catT=Object.entries(cs.cats).sort((x,y)=>y[1].lifts-x[1].lifts);
+ const boatT=Object.entries(ps.boats).sort((x,y)=>y[1].n-x[1].n);const fieldT=Object.entries(ps.fields).sort((x,y)=>y[1].n-x[1].n);
+ const flags=[...D.C.filter(r=>cargoFlags(r).length).map(r=>[r.ref,'Cargo',cargoFlags(r).map(f=>f[0]).join('; ')]),...D.P.filter(r=>paxFlags(r).length).map(r=>[r.ref,'Personnel',paxFlags(r).map(f=>f[0]).join('; ')])];
+ $('v-reports').innerHTML=`<div class="sec-h noprint"><h2>⎙ Reports</h2><span class="sp"></span>
+ <div class="seg" id="rpT">${[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']].map(([k,l])=>`<button type="button" data-v="${k}" class="${RP.type===k?'on':''}">${l}</button>`).join('')}</div>
+ <input type="date" id="rpD" value="${RP.date}" style="width:auto"></div>
+ <div class="card noprint"><div class="actions" style="margin:0"><button class="btn pri" type="button" id="rpX">Export to Excel (.xlsx)</button><button class="btn pri" type="button" id="rpP">Print / save as PDF</button>
+ ${canSeeId()?`<label class="chk"><input type="checkbox" id="rpI" ${repIds?'checked':''}>Include personnel ID numbers</label>`:''}</div>
+ <p class="hint">PDF: choose “Save as PDF” in the print window. Reports contain personal information — share only with authorised people.</p></div>
+ <div id="rep">
+  <h1>${esc(S.vessel||'Vessel')} — ${esc(D.title)}</h1>
+  <div class="meta">Generated ${stamp()} by ${esc(ME.name)} · Cargo lifts and personnel transfers recorded in the Ops Tracker. Actual = Completed lifts / confirmed arrivals. This log does not replace the approved lift plan, permits, cargo or personnel manifests, or the official POB list.</div>
+  <h3>Cargo lifting summary</h3>
+  <div class="rk"><div><b>${cs.lifts}</b><span>Lifts completed</span></div><div><b>${cs.inL}</b><span>↓ Inbound lifts</span></div><div><b>${cs.outL}</b><span>↑ Outbound lifts</span></div>
+  <div><b>${tonnes(cs.inKg)}</b><span>↓ Inbound weight (${fmtN(cs.inKg)} kg)</span></div><div><b>${tonnes(cs.outKg)}</b><span>↑ Outbound weight (${fmtN(cs.outKg)} kg)</span></div><div><b>${tonnes(cs.inKg+cs.outKg)}</b><span>Total weight handled (${fmtN(cs.inKg+cs.outKg)} kg)</span></div>
+  <div><b>${cs.pending}</b><span>Pending / planned</span></div><div><b>${cs.cancelled}</b><span>Cancelled</span></div><div><b class="${cs.noW?'miss':''}">${cs.noW}</b><span>Completed, weight missing (not in totals)</span></div></div>
+  <h3>Inbound vs outbound by cargo category</h3>
+  ${catT.length?`<table><tr><th>Category</th><th class="num">Lifts</th><th class="num">↓ In</th><th class="num">↑ Out</th><th class="num">Weight kg</th><th class="num">Weight t</th><th class="num">No weight</th></tr>${catT.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.lifts}</td><td class="num">${v.inL}</td><td class="num">${v.outL}</td><td class="num">${fmtN(v.kg)}</td><td class="num">${fmtN(v.kg/1000,2)}</td><td class="num">${v.noW||''}</td></tr>`).join('')}<tfoot><tr><td>Total</td><td class="num">${cs.lifts}</td><td class="num">${cs.inL}</td><td class="num">${cs.outL}</td><td class="num">${fmtN(cs.inKg+cs.outKg)}</td><td class="num">${fmtN((cs.inKg+cs.outKg)/1000,2)}</td><td class="num">${cs.noW||''}</td></tr></tfoot></table>`:'<p class="empty">No completed lifts.</p>'}
+  ${RP.type!=='daily'?`<h3>Day by day</h3><table><tr><th>Date</th><th class="num">Lifts</th><th class="num">↓ In lifts</th><th class="num">↑ Out lifts</th><th class="num">↓ In t</th><th class="num">↑ Out t</th><th class="num">Total t</th><th class="num">Pers. ↓ on</th><th class="num">Pers. ↑ off</th><th class="num">Pers. total</th></tr>
+   ${D.days.map(x=>`<tr><td>${x.d}</td><td class="num">${x.cs.lifts}</td><td class="num">${x.cs.inL}</td><td class="num">${x.cs.outL}</td><td class="num">${fmtN(x.cs.inKg/1000,2)}</td><td class="num">${fmtN(x.cs.outKg/1000,2)}</td><td class="num">${fmtN((x.cs.inKg+x.cs.outKg)/1000,2)}</td><td class="num">${x.ps.on}</td><td class="num">${x.ps.off}</td><td class="num">${x.ps.arrived}</td></tr>`).join('')}
+   <tfoot><tr><td>Total</td><td class="num">${cs.lifts}</td><td class="num">${cs.inL}</td><td class="num">${cs.outL}</td><td class="num">${fmtN(cs.inKg/1000,2)}</td><td class="num">${fmtN(cs.outKg/1000,2)}</td><td class="num">${fmtN((cs.inKg+cs.outKg)/1000,2)}</td><td class="num">${ps.on}</td><td class="num">${ps.off}</td><td class="num">${ps.arrived}</td></tr></tfoot></table>`:''}
+  <h3>Cargo lifting activities (${D.C.filter(r=>!r.void).length})</h3>${repCargo(D.C)}
+  <h3>Personnel transfer summary</h3>
+  <div class="rk"><div><b>${ps.arrived}</b><span>Personnel transferred (arrived)</span></div><div><b>${ps.on}</b><span>↓ Onboard</span></div><div><b>${ps.off}</b><span>↑ Offboard</span></div><div><b>${Object.keys(ps.boats).length}</b><span>Boats utilised</span></div>
+  <div><b>${ps.sched}</b><span>Scheduled (not departed)</span></div><div><b class="${ps.dep?'miss':''}">${ps.dep}</b><span>Departed, arrival not confirmed</span></div><div><b>${ps.canc}</b><span>Cancelled</span></div></div>
+  <h3>Personnel movements by boat</h3>${boatT.length?`<table><tr><th>Boat</th><th>Registration</th><th class="num">↓ Onboard</th><th class="num">↑ Offboard</th><th class="num">Total</th></tr>${boatT.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v.reg)}</td><td class="num">${v.on}</td><td class="num">${v.off}</td><td class="num">${v.n}</td></tr>`).join('')}</table><p class="hint">Includes departed and arrived transfers.</p>`:'<p class="empty">No boat movements.</p>'}
+  <h3>Personnel movements by destination field</h3>${fieldT.length?`<table><tr><th>Field</th><th class="num">↓ Onboard</th><th class="num">↑ Offboard</th><th class="num">Total</th></tr>${fieldT.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.on}</td><td class="num">${v.off}</td><td class="num">${v.n}</td></tr>`).join('')}</table>`:'<p class="empty">No field movements.</p>'}
+  <h3>Personnel transfer activities (${D.P.filter(r=>!r.void).length})</h3>${repPax(D.P)}
+  <h3>Missing or unverified information (${flags.length})</h3>${flags.length?`<table><tr><th>Ref</th><th>Register</th><th>Issue</th></tr>${flags.map(f=>`<tr><td class="ref">${esc(f[0])}</td><td>${f[1]}</td><td>${esc(f[2])}</td></tr>`).join('')}</table>`:'<p class="empty">None.</p>'}
+  <p class="meta" style="margin-top:20px">Banksman: ____________________ &nbsp; Personnel Transfer: ____________________ &nbsp; Reviewed by: ____________________</p>
+ </div>`;
+ $('rpT').querySelectorAll('button').forEach(b=>b.onclick=()=>{RP.type=b.dataset.v;R.reports()});
+ $('rpD').onchange=e=>{RP.date=e.target.value||today();R.reports()};
+ if($('rpI'))$('rpI').onchange=e=>{repIds=e.target.checked;R.reports()};
+ $('rpP').onclick=()=>{logAudit('system','','Report printed',D.title,[]);if(window.Android?.print){window.Android.print()}else window.print()};
+ $('rpX').onclick=()=>exportReport(D)};
+function repCargo(C){C=live(C).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));if(!C.length)return '<p class="empty">None.</p>';
+ return `<table><tr><th>Date</th><th>Time</th><th>#</th><th>Ref</th><th>Cargo</th><th>Type</th><th>Dir</th><th class="num">kg</th><th class="num">Qty</th><th>From → To</th><th>Crane</th><th>Banksman</th><th>Status</th></tr>${C.map(r=>`<tr><td>${r.date}</td><td>${esc(r.time)}</td><td>${r.dayNo||''}</td><td class="ref">${esc(r.ref)}</td><td>${esc(r.desc)}</td><td>${esc(r.cat)}</td><td>${r.dir==='IN'?'↓ IN':r.dir==='OUT'?'↑ OUT':''}</td><td class="num">${r.wKg==null?'<span class="miss">MISSING</span>':fmtN(r.wKg)}</td><td class="num">${esc(r.qty)}</td><td>${esc(r.pickup)} → ${esc(r.dest)}</td><td>${esc(r.crane)}</td><td>${esc(r.banksman)}</td><td>${esc(r.status)}</td></tr>`).join('')}</table>`}
+function repPax(P){P=live(P).sort((a,b)=>(a.date+a.depTime).localeCompare(b.date+b.depTime));if(!P.length)return '<p class="empty">None.</p>';
+ return `<table><tr><th>Date</th><th>Ref</th><th>Name</th>${repIds?'<th>ID</th>':''}<th>Company</th><th class="num">No.</th><th>Dir</th><th>From → To</th><th>Field</th><th>Boat</th><th>Dep</th><th>Arr</th><th>Status</th></tr>${P.map(r=>`<tr><td>${r.date}</td><td class="ref">${esc(r.ref)}</td><td>${esc(r.name)}</td>${repIds?`<td>${esc(r.pid)}</td>`:''}<td>${esc(r.company)}</td><td class="num">${esc(r.count)}</td><td>${r.dir==='ON'?'↓ ON':r.dir==='OFF'?'↑ OFF':''}</td><td>${esc(r.depLoc)} → ${esc(r.arrLoc)}</td><td>${esc(r.field)}</td><td>${esc(r.boat)}</td><td>${esc(r.depTime)}</td><td>${esc(r.arrTime)||(r.status==='Departed'?'awaiting':'')}</td><td>${esc(r.status)}</td></tr>`).join('')}</table>`}
+
+/* ---------- Excel (.xlsx) writer — no external library ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+function zip(files){const enc=new TextEncoder();const parts=[],cent=[];let off=0;
+ for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),crc=CRC(db);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+  parts.push(new Uint8Array(h.buffer),nb,db);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  cent.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length}
+ const cs=cent.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+function colL(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function sheetXml(rows){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>{const ref=colL(j)+(i+1);const st=i===0?' s="1"':'';
+ if(v==null||v==='')return '';if(typeof v==='number'&&isFinite(v))return `<c r="${ref}"${st}><v>${v}</v></c>`;return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`}
+function buildXlsx(sheets){const f=[];
+ f.push(['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`]);
+ f.push(['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`]);
+ f.push(['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`]);
+ f.push(['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+ f.push(['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F3A"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf xfId="0"/><xf xfId="0" fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
+ sheets.forEach((s,i)=>f.push([`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows)]));return zip(f)}
+function sheetCargo(C){return {name:'Cargo lifts',rows:[['Date','Time','Lift no. (day)','Lift reference','Cargo description','Category','Direction','Weight (kg)','Weight (t)','Weight status','Quantity','Pickup location','Destination','Supplying vessel/installation','Receiving vessel/installation','Crane','Lifting equipment / sling ref','Banksman','Crane operator','Status','Completion confirmed by','Confirmed at','Remarks','Flags','Voided','Void reason','Created by','Created at','Date/time corrected'],
+ ...[...C].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>[r.date,r.time,r.dayNo,r.ref,r.desc,r.cat,r.dir==='IN'?'INBOUND':r.dir==='OUT'?'OUTBOUND':'',r.wKg,r.wKg==null?null:Math.round(r.wKg)/1000,r.wKg==null?'MISSING':'Recorded',r.qty===''?null:r.qty,r.pickup,r.dest,r.supplier,r.receiver,r.crane,r.gear,r.banksman,r.operator,r.status,r.confirmedBy,r.confirmedAt,r.remarks,cargoFlags(r).map(f=>f[0]).join('; '),r.void?'YES':'',r.voidReason,r.createdBy,r.createdAt,r.timeCorrected?'YES':''])]}}
+function sheetPax(P,ids){return {name:'Personnel transfers',rows:[['Date','Transfer reference','Personnel name',...(ids?['Personnel ID']:[]),'Company','Position','No. of personnel','Direction','Departure location','Arrival location','Destination field','Installation / platform','Boat name','Boat ID / reg.','Departure time','Arrival time','Status','Arrival confirmed by','Confirmed at','Remarks','Flags','Voided','Void reason','Created by','Created at'],
+ ...[...P].sort((a,b)=>(a.date+a.depTime).localeCompare(b.date+b.depTime)).map(r=>[r.date,r.ref,r.name,...(ids?[r.pid]:[]),r.company,r.position,r.count===''?null:r.count,r.dir==='ON'?'ONBOARD':r.dir==='OFF'?'OFFBOARD':'',r.depLoc,r.arrLoc,r.field,r.install,r.boat,r.boatReg,r.depTime,r.arrTime,r.status,r.arrConfirmedBy,r.arrConfirmedAt,r.remarks,paxFlags(r).map(f=>f[0]).join('; '),r.void?'YES':'',r.voidReason,r.createdBy,r.createdAt])]}}
+function exportReport(D){const {cs,ps}=D;
+ const sum={name:'Summary',rows:[['Item','Value','Unit / note'],['Vessel',S.vessel,''],['Report',D.title,''],['Period from',D.a,''],['Period to',D.b,''],['Generated',stamp(),ME.name],
+  ['Lifts completed',cs.lifts,'lifts'],['Inbound lifts',cs.inL,'lifts'],['Outbound lifts',cs.outL,'lifts'],['Inbound weight',cs.inKg,'kg'],['Inbound weight',cs.inKg/1000,'t'],['Outbound weight',cs.outKg,'kg'],['Outbound weight',cs.outKg/1000,'t'],['Total weight handled',cs.inKg+cs.outKg,'kg'],['Total weight handled',(cs.inKg+cs.outKg)/1000,'t'],
+  ['Completed lifts with weight missing',cs.noW,'not included in weight totals'],['Pending lifts (planned)',cs.pending,''],['Cancelled lifts',cs.cancelled,''],
+  ['Personnel transferred (arrival confirmed)',ps.arrived,'persons'],['Onboard',ps.on,'persons'],['Offboard',ps.off,'persons'],['Scheduled (not departed)',ps.sched,'persons'],['Departed, arrival not confirmed',ps.dep,'persons'],['Cancelled',ps.canc,'persons'],['Boats utilised',Object.keys(ps.boats).length,''],
+  ['Note','Actual = Completed lifts and confirmed arrivals only. This log does not replace lift plans, permits, manifests or the official POB list.','']]};
+ const cat={name:'By category',rows:[['Category','Completed lifts','Inbound lifts','Outbound lifts','Weight (kg)','Weight (t)','Lifts without weight'],...Object.entries(cs.cats).map(([k,v])=>[k,v.lifts,v.inL,v.outL,v.kg,v.kg/1000,v.noW])]};
+ const days={name:'By day',rows:[['Date','Lifts','Inbound lifts','Outbound lifts','Inbound (kg)','Outbound (kg)','Total (kg)','Total (t)','No-weight lifts','Pending lifts','Persons onboard','Persons offboard','Persons total'],...D.days.map(x=>[x.d,x.cs.lifts,x.cs.inL,x.cs.outL,x.cs.inKg,x.cs.outKg,x.cs.inKg+x.cs.outKg,(x.cs.inKg+x.cs.outKg)/1000,x.cs.noW,x.cs.pending,x.ps.on,x.ps.off,x.ps.arrived])]};
+ const boat={name:'By boat',rows:[['Boat','Registration','Onboard','Offboard','Total persons'],...Object.entries(ps.boats).map(([k,v])=>[k,v.reg,v.on,v.off,v.n])]};
+ const field={name:'By field',rows:[['Field','Onboard','Offboard','Total persons'],...Object.entries(ps.fields).map(([k,v])=>[k,v.on,v.off,v.n])]};
+ const fl={name:'Flags',rows:[['Reference','Register','Issue'],...D.C.filter(r=>cargoFlags(r).length).map(r=>[r.ref,'Cargo',cargoFlags(r).map(f=>f[0]).join('; ')]),...D.P.filter(r=>paxFlags(r).length).map(r=>[r.ref,'Personnel',paxFlags(r).map(f=>f[0]).join('; ')])]};
+ const sheets=[sum,cat,days,sheetCargo(D.C),boat,field,sheetPax(D.P,repIds&&canSeeId()),fl];
+ logAudit('system','','Report exported (Excel)',D.title,[]);
+ downloadXlsx(sheets,(S.vessel||'Vessel').replace(/[^\w-]+/g,'_')+'_'+RP.type+'_'+D.a+'.xlsx')}
+async function downloadXlsx(sheets,name){await saveData(name,buildXlsx(sheets))}
+
+/* ---------- file save (browser, Android app) ---------- */
+const toB64=d=>new Promise((res,rej)=>{if(typeof d==='string'){res(btoa(unescape(encodeURIComponent(d))));return}const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(d)});
+async function saveData(name,data){
+ if(window.Android?.saveFile){try{window.Android.saveFile(name,await toB64(data));return true}catch(e){toast('Could not save the file.');return false}}
+ try{const blob=data instanceof Blob?data:new Blob([data],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved '+name);return true}catch(e){toast('Could not save the file.');return false}}
+
+/* ---------- ADMIN ---------- */
+R.admin=()=>{const pb=pob();const adm=isAdmin();
+ $('v-admin').innerHTML=`<div class="sec-h"><h2>⚙ Admin &amp; settings</h2></div>
+ <div class="two">
+ <div class="card"><h3>Starting POB (personnel on board)</h3>
+  <p class="hint">Calculated POB = starting POB + confirmed arrivals onboard − confirmed arrivals offboard, after the starting time. Always check against the vessel's official POB list.</p>
+  ${S.pobBase?`<div class="note">Starting POB <b>${S.pobBase.count}</b> at ${esc(S.pobBase.at)} (${esc(S.pobBase.source)}) set by ${esc(S.pobBase.by)}. Now: <b>${pb.now}</b></div>`:'<div class="note warn">No starting POB set.</div>'}
+  ${adm?`<div class="form" style="grid-template-columns:1fr 1fr"><label class="f">POB count<input type="number" id="pbN" min="0" step="1"></label><label class="f">As of date<input type="date" id="pbD" value="${today()}"></label><label class="f">Time<input type="time" id="pbT" value="${nowHM()}"></label><label class="f">Source<input type="text" id="pbS" placeholder="e.g. Official POB list 06:00"></label></div><div class="actions"><button class="btn pri" type="button" id="pbGo">Set starting POB</button></div>`:'<p class="hint">Only an administrator can set the starting POB.</p>'}</div>
+ <div class="card"><h3>Vessel &amp; settings</h3>
+  ${adm?`<div class="grid"><label class="f">Vessel name<input type="text" id="aVes" value="${esc(S.vessel)}"></label>
+  <label class="f">Auto-lock after (minutes idle)<input type="number" id="aLock" min="1" max="240" value="${S.settings.lockMin}"></label>
+  <label class="f">Flag transfers in transit longer than (minutes)<input type="number" id="aTr" min="10" value="${S.settings.transitAlertMin}"></label>
+  <label class="chk"><input type="checkbox" id="aPid" ${S.settings.pidRequired?'checked':''}>Personnel ID is required for every transfer</label>
+  <button class="btn pri" type="button" id="aSave">Save settings</button></div>`:`<p>${esc(S.vessel)}</p>`}</div>
+ </div>
+ ${adm?`<div class="card"><h3>Users</h3><p class="hint">Each person signs in with their own PIN. Rights control who can add or change cargo and personnel records. Personnel ID numbers are only shown to users with personnel rights.</p>
+  <div class="tw"><table><tr><th>Name</th><th>Rights</th><th>Active</th><th></th></tr>${S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${roleText(u.roles)}</td><td>${u.active?'Yes':'No'}</td><td><button class="btn sm" type="button" onclick="userDlg('${u.id}')">Edit</button></td></tr>`).join('')}</table></div>
+  <div class="actions"><button class="btn pri" type="button" onclick="userDlg()">Add user</button></div></div>`:''}
+ <div class="card"><h3>Your account</h3><p>${esc(ME.name)} — ${roleText(ME.roles)}</p><button class="btn" type="button" onclick="pinDlg()">Change my PIN</button></div>
+ <div class="card"><h3>Backup</h3><p class="hint">Records are stored on this device only (not encrypted at rest — keep the device locked). Export a backup file at the end of every shift and keep it where your company stores operational records.</p>
+  <div class="actions"><button class="btn pri" type="button" id="bkX">Export backup (.json)</button>${adm?'<button class="btn" type="button" id="bkI">Restore from backup</button>':''}<button class="btn" type="button" id="bkXl">Export ALL records to Excel</button></div></div>
+ <div class="card"><h3>Audit trail</h3><p class="hint">Every creation, edit, status change, void, sign-in and export, with who, when and why. It cannot be edited.</p>${auditTable(S.audit.slice(-300))}</div>
+ <div class="note warn">This system is an operational recordkeeping tool. It does not replace approved lifting plans, lift permits, cargo manifests, vessel stability controls, personnel manifests, the official POB list or transfer procedures.</div>`;
+ if(adm){$('pbGo').onclick=()=>{const n=num($('pbN').value);if(n==null||n<0||!Number.isInteger(n))return toast('Enter the POB count from the official list.');if(!$('pbS').value.trim())return toast('Enter the source of this POB figure.');
+   const old=S.pobBase;S.pobBase={count:n,at:$('pbD').value+' '+$('pbT').value,source:$('pbS').value.trim(),by:ME.name};logAudit('system','POB','Starting POB set','',[['pob',old?old.count+' @ '+old.at:'',n+' @ '+S.pobBase.at]]);save();R.admin()};
+  $('aSave').onclick=()=>{const old={...S.settings,vessel:S.vessel};S.vessel=$('aVes').value.trim();S.settings.lockMin=Math.max(1,num($('aLock').value)||15);S.settings.transitAlertMin=Math.max(10,num($('aTr').value)||180);S.settings.pidRequired=$('aPid').checked;
+   logAudit('system','','Settings changed','',diff(old,{...S.settings,vessel:S.vessel},['vessel','lockMin','transitAlertMin','pidRequired']));save();$('vesselName').textContent=S.vessel||'Ops Tracker';toast('Settings saved')};
+  $('bkI').onclick=()=>{$('fImport').value='';$('fImport').click()}}
+ $('bkX').onclick=()=>{logAudit('system','','Backup exported','',[]);saveData('OpsTracker_backup_'+today()+'.json',JSON.stringify(S))};
+ $('bkXl').onclick=()=>downloadXlsx([sheetCargo(S.cargo),sheetPax(S.pax,false),{name:'Audit trail',rows:[['When','User','Register','Reference','Action','Reason','Changes'],...S.audit.map(a=>[a.at,a.user,a.kind,a.ref,a.action,a.reason,a.changes.map(([k,f,t])=>(LABEL[k]||k)+': '+(k==='pid'?'(ID changed)':f)+' → '+(k==='pid'?'':t)).join(' | ')])]}],'OpsTracker_all_records_'+today()+'.xlsx');
+};
+$('fImport').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch(_){return toast('That is not a backup file.')}
+ if(!d||!Array.isArray(d.cargo)||!Array.isArray(d.pax)||!Array.isArray(d.users))return toast('That is not a backup file.');
+ ask('Replace ALL records on this device with the backup?','Restore backup',reason=>{const me=ME.name;S=Object.assign(DEF(),d,{settings:Object.assign(DEF().settings,d.settings||{})});
+  ME=S.users.find(u=>u.name===me&&u.active&&u.roles.admin)||null;logAudit('system','','Backup restored',reason+' (file: '+file.name+')',[]);save();if(!ME){renderLock();return true}boot();return true},{reason:true,danger:true,body:`<p class="hint">Backup contains ${d.cargo.length} lifts, ${d.pax.length} transfers, ${d.users.length} users. Export a backup of the current data first if you may need it.</p>`})};fr.readAsText(file)});
+function userDlg(id){const u=id?S.users.find(x=>x.id===id):{name:'',roles:{cargo:1},active:true};
+ dlg(`<h3>${id?'Edit user':'Add user'}</h3><div class="grid"><label class="f">Name<input type="text" id="uN" value="${esc(u.name)}"></label>
+ <label class="f">${id?'New PIN (leave blank to keep)':'PIN (4–8 digits)'}<input type="password" id="uP" inputmode="numeric" maxlength="8"></label>
+ ${['admin:Administrator (users, settings, POB, void records)','cargo:Banksman — add / edit cargo lifts','pax:Personnel transfer — add / edit transfers, see ID numbers','time:May correct automatic date/time'].map(x=>{const [k,l]=x.split(':');return `<label class="chk"><input type="checkbox" id="uR-${k}" ${u.roles[k]?'checked':''}>${l}</label>`}).join('')}
+ <label class="chk"><input type="checkbox" id="uA" ${u.active?'checked':''}>Active (can sign in)</label></div><p class="hint" id="uM"></p>
+ <div class="actions"><button class="btn pri" type="button" id="uGo">Save user</button><button class="btn" type="button" onclick="closeDlg()">Back</button></div>`);
+ $('uGo').onclick=async()=>{const n=$('uN').value.trim(),p=$('uP').value;if(!n)return $('uM').textContent='Enter a name.';
+  if((!id||p)&&!/^\d{4,8}$/.test(p))return $('uM').textContent='PIN must be 4 to 8 digits.';
+  const roles={};['admin','cargo','pax','time'].forEach(k=>{if($('uR-'+k).checked)roles[k]=1});
+  const active=$('uA').checked;
+  if(id&&u.roles.admin&&(!roles.admin||!active)&&S.users.filter(x=>x.active&&x.roles.admin).length<2)return $('uM').textContent='There must be at least one active administrator.';
+  const before=id?{name:u.name,roles:roleText(u.roles),active:u.active}:{};
+  if(!id){u.id=uid();S.users.push(u)}u.name=n;u.roles=roles;u.active=active;if(p)u.pin=await hashPin(p,u.id);
+  logAudit('system',n,id?'User changed':'User added',p&&id?'PIN reset':'',diff(before,{name:n,roles:roleText(roles),active},['name','roles','active']));save();closeDlg();R.admin()}}
+function pinDlg(){dlg(`<h3>Change my PIN</h3><div class="grid"><label class="f">Current PIN<input type="password" id="cp0" inputmode="numeric"></label><label class="f">New PIN<input type="password" id="cp1" inputmode="numeric" maxlength="8"></label></div><p class="hint" id="cpM"></p><div class="actions"><button class="btn pri" type="button" id="cpGo">Change PIN</button><button class="btn" type="button" onclick="closeDlg()">Back</button></div>`);
+ $('cpGo').onclick=async()=>{if(await hashPin($('cp0').value,ME.id)!==ME.pin)return $('cpM').textContent='Current PIN is wrong.';if(!/^\d{4,8}$/.test($('cp1').value))return $('cpM').textContent='PIN must be 4 to 8 digits.';ME.pin=await hashPin($('cp1').value,ME.id);logAudit('system',ME.name,'PIN changed','',[]);save();closeDlg();toast('PIN changed')}}
+
+/* ---------- boot ---------- */
+function boot(){$('vesselName').textContent=S.vessel||'Ops Tracker';$('whoName').textContent=ME.name;draft={cargo:null,pax:null};editing={cargo:null,pax:null};bumpIdle();go(VIEW)}
+(async()=>{try{const raw=await DB.get();if(raw){const d=JSON.parse(raw);S=Object.assign(DEF(),d,{settings:Object.assign(DEF().settings,d.settings||{})})}}catch(e){toast('Could not read saved records.')}
+ renderLock()})();
+</script>
+</body>
+</html>

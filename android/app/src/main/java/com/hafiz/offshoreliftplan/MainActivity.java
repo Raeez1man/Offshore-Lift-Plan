@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
     if (n.endsWith(".png")) return "image/png";
     if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
     if (n.endsWith(".json")) return "application/json";
+    if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     return "application/octet-stream";
   }
 

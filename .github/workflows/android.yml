@@ -22,7 +22,7 @@ jobs:
       - name: Copy the web app into the APK
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html sketch.html android/app/src/main/assets/
+          cp index.html sketch.html tracker.html android/app/src/main/assets/
       - name: Load signing key
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -44,6 +44,6 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Offshore Lift Plan v1.0.${{ github.run_number }}
-          body: Install OffshoreLiftPlan.apk on Android. It adds two apps to your phone, Lift Plan and Crane Sketch.
+          body: Install OffshoreLiftPlan.apk on Android. It adds three apps to your phone: Lift Plan, Crane Sketch and Ops Tracker.
           files: OffshoreLiftPlan.apk
           make_latest: true
