@@ -44,6 +44,6 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Offshore Lift Plan v1.0.${{ github.run_number }}
-          body: "Install OffshoreLiftPlan.apk on Android. It adds three apps to your phone: Lift Plan, Crane Sketch and Ops Tracker."
+          body: "Install OffshoreLiftPlan.apk on Android. It adds three apps to your phone: Lift Plan, Crane Sketch and Lifting Ops."
           files: OffshoreLiftPlan.apk
           make_latest: true

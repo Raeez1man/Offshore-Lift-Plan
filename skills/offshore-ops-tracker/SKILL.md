@@ -1,76 +1,80 @@
 ---
 name: offshore-ops-tracker
-description: Build, hand over, customise or report from an offshore vessel Cargo Lifting & Personnel Transfer tracker — the daily log kept by a Competent Banksman and a Personnel Transfer Assistant. Use this skill whenever someone on an offshore vessel, supply boat, rig or platform wants to record or count crane lifts (inbound/outbound cargo, weights, lift references, slings, crane operators) or personnel movements (crew boat transfers, onboard/offboard, POB, destination fields, arrival confirmations); wants a lifting register, cargo log, POB or crew-change tracker, or daily/weekly/monthly ops reports in Excel or PDF; or shares an Ops Tracker backup .json and asks for totals — even if they only say "a spreadsheet for my lifts" or "track who goes on the crew boat".
+description: Build, hand over, customise or report from an offshore vessel Lifting Operations tracker — the daily lifting log kept by a Competent Banksman. Use this skill whenever someone on an offshore vessel, supply boat, rig or platform wants to record or count crane lifts (inbound/outbound cargo, container or basket, size, CCU number, weights, lifting areas), fill pre-lift paperwork digitally (10 Questions for a Safe Lift, Banksman checklist, Pre-Drops inspection, toolbox attendance with signatures), wants a one-page daily lifting summary as PNG/PDF, a lifting register or cargo log, daily/weekly/monthly lifting reports in Excel or PDF, or shares a lifting tracker backup .json and asks for totals — even if they only say "a spreadsheet for my lifts".
 ---
 
-# Offshore Ops Tracker
+# Offshore Lifting Operations Tracker
 
-A ready-built, offline, single-file web app (`assets/tracker.html`) that keeps the two daily
-registers an offshore vessel needs — **cargo lifts** and **personnel transfers** — with a dashboard,
-Excel/PDF reports, search, audit trail and PIN access. It is a recordkeeping tool. It never replaces
-the approved lift plan, lift permits, cargo or personnel manifests, stability controls, the official
-POB list or transfer procedures, and it says so in the app and its reports.
+A ready-built, offline, single-file web app (`assets/tracker.html`) for a vessel's **lifting
+operations**: pre-lift forms with finger signatures, a Pre-Drops checklist per lifting area, a quick
+IN/OUT record of every lift, a one-page daily summary (PNG / PDF), Excel reports, search, audit trail and
+username + password sign-in. It is a recordkeeping tool. It never replaces the approved lift plan, lift
+permits, cargo manifests or stability controls, and it says so in the app and its reports.
 
-The person using it is usually on deck or at the transfer point, busy, often on a phone, sometimes
-with gloves on. Speak in plain operational language (lift, landed, POB, crew boat), not software jargon.
+The person using it is usually on deck, busy, on a phone, sometimes with gloves on. Speak in plain
+operational language (lift, landed, banksman, CCU), not software jargon.
 
 ## Pick the job
 
 | The user wants… | Do this |
 |---|---|
-| "Build me a tracker / lifting register / POB log" | **Hand over the app** (below). Do not rebuild it from scratch: the bundled app already meets the full brief and has been tested. |
-| A change ("add a Hazardous class field", "our lift refs are LR-0001", "add cargo type Riser") | **Customise** a copy of the app (below). |
+| "Build me a lifting tracker / register / log" | **Hand over the app** (below). Do not rebuild it from scratch: the bundled app already meets the brief and has been tested. |
+| A change ("add a Hazardous class field", "our lift refs are LR-0001", "add a checklist question") | **Customise** a copy of the app (below). |
 | Totals, a report or a check from their data (backup `.json`) | **Report from data** (below). |
 | Only a spreadsheet, no app | Build an .xlsx with the same columns as the app's export (see `references/data-model.md`) and the same control rules. Use the xlsx skill if it is available. |
 
 ## Hand over the app
 
-1. Copy `assets/tracker.html` to where the user can open it (their project folder or outputs). Keep it one file:
-   no CDN scripts or web fonts, because vessels are often offline or on slow VSAT.
-2. If they named the vessel, you may leave it — the first-run screen asks for the vessel name, the
-   administrator's name and a PIN. Do not hard-code people's names or PINs.
-3. Tell them, briefly, how a shift goes:
-   - **Cargo Lifts**: fill the form, press *Save & next lift* (crane, crew and locations carry over). Leave
-     weight blank if unknown — it is flagged *MISSING*, never guessed. Press **✓ Completed** only when the
-     load is landed and released; it asks for confirmation.
-   - **Personnel**: one record per person (or a group with *Number of personnel*); *Save & add next person*
-     keeps the boat and times. Mark *Departed*, then **✓ Confirm arrival** with the actual time.
-   - **Dashboard** shows today's actuals; **Checks** lists every missing or unverified item; **Reports**
-     gives daily/weekly/monthly Excel and Print → Save as PDF; **Records** searches history and edits with a reason.
-   - **Admin**: set the starting POB from the official POB list, add users with their rights, and
-     **export a backup every shift** — records live only on that device.
-4. If the repository has an Android wrapper (a WebView `MainActivity` that loads assets), the app can be
-   added as another launcher; it already uses `window.Android.saveFile(name, base64)` and
-   `window.Android.print()` when they exist and falls back to normal browser download/print.
+1. Copy `assets/tracker.html` to where the user can open it. Keep it one file: no CDN scripts or web
+   fonts, because vessels are often offline or on slow VSAT.
+2. The first-run screen asks for the vessel name, the administrator's name, a **username** and a
+   **password** — or offers **Restore from backup** for someone moving from another device. Do not
+   hard-code people's names or passwords.
+3. Tell them, briefly, how a shift goes (tab **Lifting**):
+   1. Start the operation (location, crane, operator, banksman, PIC, gear).
+   2. **10 Questions** — Yes/No each, PIC signs. Any "No" stops the job.
+   3. **Banksman checklist** — riggers certified, wind and swell (typed), barricade, authorised persons,
+      deck wet/dry, fit, briefed, equipment (remarks), radios, PPE. Banksman signs. Any "No" stops the job.
+   4. **Toolbox attendance** — each person's name, role and signature.
+   5. **Lifting areas** — a new **Pre-Drops checklist** for every supply boat or platform area; a ✗ blocks lifting there.
+   6. Tap **↓ IN** / **↑ OUT** per lift: type (container, basket, skip…), size, CCU number, qty, weight
+      (kg or t, blank if unknown — flagged, never guessed).
+   7. **Finish** — banksman (and PIC) sign; the one-page summary appears.
+   - **Records** → pick a day, a range, or "Last 3 days" → Download PNG / PDF (to send on WhatsApp) or Excel.
+   - **Checks** lists every missing item; **Reports** gives daily/weekly/monthly Excel and Print → PDF.
+   - **Admin**: users and rights, and **export a backup every shift**. To move to a new phone, tablet or
+     laptop: export the backup, copy it over, tap *Restore from backup* on the new device's first screen,
+     sign in with the same username and password. (There is no cloud sync — data stays on the device.)
+4. With an Android WebView wrapper, the app uses `window.Android.saveFile(name, base64)` (save + share
+   sheet), `window.Android.saveQuiet(name, base64)` (several files straight to Downloads) and
+   `window.Android.print()` when they exist, and falls back to normal browser download/print.
 
 ## Customise
 
-Work on a copy of `assets/tracker.html`. Its structure, so you can change it quickly and safely:
+Work on a copy of `assets/tracker.html`. Its structure:
 
-- `CF` / `PF` arrays near the top define every cargo / personnel form field (key, label, input type,
-  `need` = counted for completeness, `dl` = autocomplete list). Add a field there **and** to `CKEYS`/`PKEYS`
-  (audit + save) **and** to `sheetCargo`/`sheetPax` (Excel columns). Missing one of the three means the
-  field silently isn't saved, audited or exported.
-- `CATS`, `CSTAT`, `PSTAT` hold cargo categories and statuses. Keep `Completed` and `Arrived` — the
-  confirmation logic hangs on them.
-- `nextRef()` makes references (`L` / `T` + yymmdd + `-NN`); change the format there. Uniqueness is
-  checked in `validate()` across all records, including voided ones.
-- `cargoStats`, `paxStats`, `pob` are the only places totals are calculated; dashboard, registers,
-  reports and Excel all use them, so a rule change there applies everywhere.
+- `CF` defines every lift field (key, label, input type, `need`, `dl` = autocomplete list). Add a field
+  there **and** to `CKEYS` (audit + save) **and** to `sheetCargo` (Excel). Missing one of the three means
+  the field silently isn't saved, audited or exported.
+- The lifting module (second `<script>`): `Q10` (10 questions), `BK` (Banksman checklist; `fields` =
+  required typed answers, `rem` = remarks box, `choice` = e.g. Dry/Wet), `PD` (Pre-Drops checks),
+  `SIZES`, `AREA_TYPES`. `renderDay()` draws the daily summary.
+- `nextRef()` makes references (`L` + yymmdd + `-NN`). Uniqueness is checked across all records, voided included.
+- `cargoStats` / `cnt` are the only places totals are calculated.
 - Theme colours are CSS variables in `:root` (navy chrome, white surfaces, green ↓ IN, amber ↑ OUT).
+- The personnel-transfer code is dormant (no tab) — kept only so older backups still load.
 
-After any change, open the file in a headless browser (Playwright is usually available), complete the
-first-run setup, save one lift and one transfer, confirm them, and check the dashboard numbers and an
-Excel export. Watch the console for errors. Then check a 390 px wide phone view.
+After any change, open the file in a headless browser (Playwright), complete first-run setup, run one
+operation end to end (forms, signatures, two areas, a lift with no weight), download the day's PNG/PDF/
+Excel, and watch the console for errors. Check a 390 px wide phone view.
 
 Before changing behaviour, read `references/controls.md`. Some requests sound reasonable but break a
-control (e.g. "auto-complete lifts after 10 minutes", "fill missing weights with the average",
-"let anyone delete records"). Explain the risk and offer the safe version instead (a reminder flag,
-a MISSING marker, void-with-reason).
+control (e.g. "auto-complete lifts", "fill missing weights with the average", "let anyone delete
+records", "skip the checklist if in a hurry"). Explain the risk and offer the safe version.
 
 ## Report from data
 
-When the user gives an Ops Tracker backup (`OpsTracker_backup_*.json`):
+When the user gives a backup (`LiftingBackup_*.json` or older `OpsTracker_backup_*.json`):
 
 ```bash
 python scripts/summarize_backup.py backup.json --period daily   --date YYYY-MM-DD
@@ -78,20 +82,15 @@ python scripts/summarize_backup.py backup.json --period weekly  --date YYYY-MM-D
 python scripts/summarize_backup.py backup.json --period monthly --date YYYY-MM-DD
 ```
 
-Add `--json` for numbers you will put into a document or spreadsheet. The script uses the same rules as
-the app. Always report alongside the totals: how many completed lifts had no weight (and their refs),
-how many lifts are still pending, and how many people are in transit without confirmed arrival. A
-total that silently leaves those out looks more certain than it is. Treat names and ID numbers as
-personal data: don't include ID numbers in summaries unless asked.
+Add `--json` for numbers you will put into a document. Always report alongside the totals how many
+completed lifts had no weight (and their refs) and how many are still pending. For data in another shape,
+map it to `references/data-model.md` first and apply the same rules — never fill a gap with an assumption.
 
-For data in another shape (a CSV or a pasted manifest), map it to the fields in
-`references/data-model.md` first and apply the same rules — never fill a gap with an assumption.
-
-## The rules that matter most (details and reasons in `references/controls.md`)
+## The rules that matter most (details in `references/controls.md`)
 
 - Never invent, estimate or default a cargo weight. Blank stays blank and is flagged.
-- A lift is *Completed* and a person *Arrived* only after an explicit human confirmation, recorded with name and time.
-- Totals count actual movements only; planned (Pending/Scheduled) and in-transit are shown separately.
+- A lift counts as done only when a signed-in person records or confirms it; planned (Pending) lifts are shown separately.
+- No lifting in an area until its Pre-Drops checklist is complete with no ✗; any "No" on the 10 Questions or Banksman checklist stops the job.
 - Show kg and tonnes with units, every time.
 - References are unique; records are voided with a reason, never deleted; every edit needs a reason and goes in the audit trail.
-- Personal data is behind sign-in; ID numbers are hidden from users without personnel rights and left out of reports by default.
+- Signatures and names are personal data: behind sign-in, shared only as the user chooses.

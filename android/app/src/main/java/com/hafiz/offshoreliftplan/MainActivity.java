@@ -138,5 +138,30 @@ public class MainActivity extends Activity {
         }
       });
     }
+    /** Save to Downloads without opening the share sheet (used when saving several days at once). */
+    @JavascriptInterface public void saveQuiet(final String name, final String b64) {
+      runOnUiThread(() -> {
+        try {
+          byte[] data = Base64.decode(b64, Base64.DEFAULT);
+          if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+            cv.put(MediaStore.MediaColumns.MIME_TYPE, mime(name));
+            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (u == null) throw new Exception("no uri");
+            try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(data); }
+          } else {
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir == null) dir = new File(getFilesDir(), "Download");
+            dir.mkdirs();
+            try (FileOutputStream o = new FileOutputStream(new File(dir, name))) { o.write(data); }
+          }
+          Toast.makeText(MainActivity.this, "Saved to Downloads: " + name, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+          Toast.makeText(MainActivity.this, "Could not save " + name, Toast.LENGTH_LONG).show();
+        }
+      });
+    }
   }
 }

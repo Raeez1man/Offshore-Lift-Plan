@@ -12,7 +12,7 @@
         android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
-    <activity android:name=".TrackerActivity" android:exported="true" android:label="Ops Tracker" android:icon="@mipmap/ic_tracker"
+    <activity android:name=".TrackerActivity" android:exported="true" android:label="Lifting Ops" android:icon="@mipmap/ic_tracker"
         android:taskAffinity="com.hafiz.offshoreliftplan.tracker"
         android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
