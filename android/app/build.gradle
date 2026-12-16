@@ -4,7 +4,7 @@ android {
   namespace 'com.hafiz.offshoreliftplan'
   compileSdk 34
   defaultConfig {
-    applicationId "com.hafiz.offshoreliftplan"
+    applicationId "com.hafiz.liftingops"
     minSdk 26
     targetSdk 34
     versionCode Integer.parseInt(run)

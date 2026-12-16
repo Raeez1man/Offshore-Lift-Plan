@@ -34,16 +34,16 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk OffshoreLiftPlan.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk LiftingOps.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OffshoreLiftPlan-apk
-          path: OffshoreLiftPlan.apk
+          path: LiftingOps.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Offshore Lift Plan v1.0.${{ github.run_number }}
-          body: "Install OffshoreLiftPlan.apk on Android. It adds three apps to your phone: Lift Plan, Crane Sketch and Lifting Ops."
-          files: OffshoreLiftPlan.apk
+          body: "Install LiftingOps.apk on Android. It adds three apps to your phone: Lift Plan, Crane Sketch and Lifting Ops."
+          files: LiftingOps.apk
           make_latest: true
