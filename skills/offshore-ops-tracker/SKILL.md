@@ -27,7 +27,7 @@ operational language (lift, landed, banksman, CCU), not software jargon.
 
 1. Copy `assets/tracker.html` to where the user can open it. Keep it one file: no CDN scripts or web
    fonts, because vessels are often offline or on slow VSAT. The only extra is the optional `ocr/`
-   folder (offline Tesseract text reader, ~11 MB) placed next to it; without it, manifests are typed in.
+   folder (offline Tesseract text reader, ~13 MB) placed next to it; without it, manifests are typed in.
 2. The first-run screen asks for the vessel name, the administrator's name, a **username** and a
    **password** — or offers **Restore from backup** for someone moving from another device. Do not
    hard-code people's names or passwords.

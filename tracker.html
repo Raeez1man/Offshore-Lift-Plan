@@ -1301,7 +1301,7 @@ const MF={
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;oc.getContext('2d').putImageData(out,0,0);return {canvas:oc,skew:best}},
  async read(src,prog){await this.load();prog&&prog('Preparing the photo…',5);const im=await this.img(src);const {canvas}=this.prep(im);
   prog&&prog('Loading the text reader…',15);
-  const w=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:true,cacheMethod:'none',workerBlobURL:false,
+  const w=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:false,cacheMethod:'none',workerBlobURL:false,
    logger:m=>{if(prog&&m.status==='recognizing text')prog('Reading the manifest…',20+Math.round(m.progress*75))}});
   try{await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});const r=await w.recognize(canvas,{},{blocks:true,text:true});
    const words=[];for(const b of r.data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)for(const wd of l.words)if(wd.confidence>25&&wd.text.trim())words.push({t:wd.text.trim(),x0:wd.bbox.x0,x1:wd.bbox.x1,y0:wd.bbox.y0,y1:wd.bbox.y1,c:wd.confidence});
