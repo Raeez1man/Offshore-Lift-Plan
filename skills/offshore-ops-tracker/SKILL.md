@@ -26,7 +26,8 @@ operational language (lift, landed, banksman, CCU), not software jargon.
 ## Hand over the app
 
 1. Copy `assets/tracker.html` to where the user can open it. Keep it one file: no CDN scripts or web
-   fonts, because vessels are often offline or on slow VSAT.
+   fonts, because vessels are often offline or on slow VSAT. The only extra is the optional `ocr/`
+   folder (offline Tesseract text reader, ~11 MB) placed next to it; without it, manifests are typed in.
 2. The first-run screen asks for the vessel name, the administrator's name, a **username** and a
    **password** — or offers **Restore from backup** for someone moving from another device. Do not
    hard-code people's names or passwords.
@@ -37,9 +38,13 @@ operational language (lift, landed, banksman, CCU), not software jargon.
       deck wet/dry, fit, briefed, equipment (remarks), radios, PPE. Banksman signs. Any "No" stops the job.
    4. **Toolbox attendance** — each person's name, role and signature.
    5. **Lifting areas** — a new **Pre-Drops checklist** for every supply boat or platform area; a ✗ blocks lifting there.
-   6. Tap **↓ IN** / **↑ OUT** per lift: type (container, basket, skip…), size, CCU number, qty, weight
-      (kg or t, blank if unknown — flagged, never guessed).
-   7. **Finish** — banksman (and PIC) sign; the one-page summary appears.
+   6. Optional **Shipping manifest** in the area: photo it (camera or gallery), tap *Read it & fill in* —
+      the app reads the table offline and fills one card per cargo line (description, CCU/unit no., serial,
+      qty, L×W×H, weight). The user checks/edits every line against the paper and saves; then taps
+      **↓ Landed / ↑ Lifted** on each line as it moves, which opens the lift pre-filled for confirmation.
+   7. Tap **↓ IN** / **↑ OUT** per lift: type (container, basket, skip…), size, measurement L×W×H in
+      **m, cm or ft** only, CCU number, qty, weight (kg or t, blank if unknown — flagged, never guessed).
+   8. **Finish** — banksman (and PIC) sign; the one-page summary appears.
    - **Records** → pick a day, a range, or "Last 3 days" → Download PNG / PDF (to send on WhatsApp) or Excel.
    - **Checks** lists every missing item; **Reports** gives daily/weekly/monthly Excel and Print → PDF.
    - **Admin**: users and rights, and **export a backup every shift**. To move to a new phone, tablet or

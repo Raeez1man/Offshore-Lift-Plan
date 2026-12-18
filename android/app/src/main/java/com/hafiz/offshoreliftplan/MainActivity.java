@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
   private static final int PICK = 1;
   protected WebView web;
   private ValueCallback<Uri[]> fileCb;
+  private Uri camUri;
 
   protected String page() { return "index.html"; }
 
@@ -62,7 +63,26 @@ public class MainActivity extends Activity {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (fileCb != null) fileCb.onReceiveValue(null);
         fileCb = cb;
-        try { startActivityForResult(p.createIntent(), PICK); }
+        camUri = null;
+        Intent pick = p.createIntent();
+        String[] types = p.getAcceptTypes();
+        boolean img = types != null && types.length > 0 && types[0].startsWith("image");
+        if (img) {
+          // offer the camera next to the gallery, so a manifest can be photographed straight away
+          try {
+            File dir = new File(getCacheDir(), "share");
+            dir.mkdirs();
+            File f = new File(dir, "cam_" + System.currentTimeMillis() + ".jpg");
+            camUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(pick, "Manifest photo");
+            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+            pick = chooser;
+          } catch (Exception e) { camUri = null; }
+        }
+        try { startActivityForResult(pick, PICK); }
         catch (Exception e) { fileCb = null; return false; }
         return true;
       }
@@ -77,7 +97,10 @@ public class MainActivity extends Activity {
   @Override protected void onActivityResult(int req, int res, Intent data) {
     super.onActivityResult(req, res, data);
     if (req == PICK && fileCb != null) {
-      fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+      Uri[] got = WebChromeClient.FileChooserParams.parseResult(res, data);
+      if ((got == null || got.length == 0) && res == RESULT_OK && camUri != null) got = new Uri[]{camUri};
+      fileCb.onReceiveValue(got);
+      camUri = null;
       fileCb = null;
     }
   }

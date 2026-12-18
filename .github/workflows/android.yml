@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp index.html sketch.html tracker.html android/app/src/main/assets/
+          cp -r ocr android/app/src/main/assets/
       - name: Load signing key
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

@@ -42,6 +42,17 @@ Backup file = the whole app state: `{ v, vessel, users[], cargo[], pax[], audit[
 | arrConfirmedBy, arrConfirmedAt | required for Arrived |
 | remarks, void, voidReason, createdBy, createdAt | |
 
+## Measurements
+Cargo `dims = {l, w, h, u}` with `u` one of `m | cm | ft` (no square or cubic units); `dim` is the same as
+text ("2.42 × 1.30 × 1.78 m") for the audit trail and exports.
+
+## manifests[]
+`{id, opId, areaId, dir: IN|OUT, no, trip, date, from, to, photo (image id in the signature store),
+ocr: bool, items: [{qty, desc, unit, serial, cat, dims, wKg, liftId}], createdBy, createdAt, void, voidReason}`.
+An item is received/sent when `liftId` points to a non-void lift; that lift carries `mfId`, `mfNo`, and
+`wSrc: 'manifest'` when its weight was kept from the manifest. OCR output is only a draft: the user must
+check and save it, and each lift is still confirmed one by one.
+
 ## Calculations
 - Lifts (actual) = non-void cargo with status Completed. Inbound/outbound lifts split by `dir`.
 - Inbound / outbound / total weight = sum of `wKg` over completed lifts that have a weight. Completed
@@ -53,4 +64,4 @@ Backup file = the whole app state: `{ v, vessel, users[], cargo[], pax[], audit[
 - Week = Monday–Sunday containing the chosen date; month = calendar month.
 
 ## audit[]
-`{at, user, kind: cargo|pax|system, ref, action, reason, changes: [[field, from, to], …]}` — append-only.
+`{at, user, kind: cargo|pax|lift|manifest|system, ref, action, reason, changes: [[field, from, to], …]}` — append-only.

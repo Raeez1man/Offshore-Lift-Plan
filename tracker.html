@@ -68,6 +68,11 @@ input[readonly]{background:#f1f4f8;color:#3a4758}
 textarea{min-height:60px;resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
 .bad-in{border-color:var(--bad)!important;background:var(--badb)!important}
+.dimrow{display:flex;align-items:center;gap:6px}.dimrow input{flex:1;width:auto;min-width:0;padding:6px 8px}.dimrow select{width:auto;min-width:64px}.dimrow span{font-weight:800;color:var(--mut)}
+.mfbox{border:1.5px dashed #b9c5d4;border-radius:12px;padding:10px;margin:10px 0;background:#fbfcfe}.mfc{border:1px solid #dfe5ec;border-radius:10px;padding:8px;margin-top:8px;background:#fff}
+.mfh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}.mfh .sp{flex:1}.mfi{display:flex;align-items:center;gap:8px;padding:6px 2px;border-top:1px solid #eef1f5}.mfi.done{opacity:.7}.mfi .mft{flex:1;min-width:0}.mfi .mft .hint{display:block}.mfn{font-weight:800;color:var(--mut);min-width:18px}
+.mfimg{max-width:100%;border-radius:8px;border:1px solid #dfe5ec;margin:6px 0;display:block}.mfimg.big{width:100%}.mfph summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 0}
+.mfrow{border:1px solid #dfe5ec;border-left:5px solid var(--navy2);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fbfcfe}.mfrh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.mfrh .sp{flex:1}.mfg{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-bottom:6px}@media(min-width:700px){.mfg{grid-template-columns:repeat(3,1fr)}}.pbar{height:10px;background:#e3e9f1;border-radius:6px;overflow:hidden;margin:6px 0}.pbar i{display:block;height:100%;background:var(--in);transition:width .3s}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:46px;border:2px solid #b9c5d4;background:#fff;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:15px}
 .seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -560,7 +565,7 @@ function validate(kind,r){const isC=kind==='cargo';const list=isC?S.cargo:S.pax;
  if(timeUnlocked[kind]&&!r._tReason)errs.push('Give a reason for the date/time correction.');
  return errs}
 
-const CKEYS=['ref','date','time','dayNo','desc','cat','size','unit','qty','dir','wKg','wUnit','pickup','dest','supplier','receiver','crane','gear','banksman','operator','status','confirmedBy','confirmedAt','remarks'];
+const CKEYS=['ref','date','time','dayNo','desc','cat','size','dim','unit','qty','dir','wKg','wUnit','pickup','dest','supplier','receiver','crane','gear','banksman','operator','status','confirmedBy','confirmedAt','remarks'];
 const PKEYS=['ref','date','name','pid','company','position','count','dir','depLoc','arrLoc','field','install','boat','boatReg','depTime','arrTime','status','arrConfirmedBy','arrConfirmedAt','remarks'];
 function saveRecord(kind,next){const isC=kind==='cargo';const r=readForm(kind);const ed=editing[kind];
  const errs=validate(kind,r);if(errs.length){$(kind+'-msg').innerHTML='<span class="miss">'+errs.map(esc).join('<br>')+'</span>';return}
@@ -762,8 +767,8 @@ function buildXlsx(sheets){const f=[];
  f.push(['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
  f.push(['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F3A"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf xfId="0"/><xf xfId="0" fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
  sheets.forEach((s,i)=>f.push([`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows)]));return zip(f)}
-function sheetCargo(C){return {name:'Cargo lifts',rows:[['Date','Time','Lift no. (day)','Lift reference','Cargo description','Category','Size','CCU / unit no.','Direction','Weight (kg)','Weight (t)','Weight status','Quantity','Pickup location','Destination','Supplying vessel/installation','Receiving vessel/installation','Crane','Lifting equipment / sling ref','Banksman','Crane operator','Status','Completion confirmed by','Confirmed at','Remarks','Flags','Voided','Void reason','Created by','Created at','Date/time corrected'],
- ...[...C].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>[r.date,r.time,r.dayNo,r.ref,r.desc,r.cat,r.size||'',r.unit||'',r.dir==='IN'?'INBOUND':r.dir==='OUT'?'OUTBOUND':'',r.wKg,r.wKg==null?null:Math.round(r.wKg)/1000,r.wKg==null?'MISSING':'Recorded',r.qty===''?null:r.qty,r.pickup,r.dest,r.supplier,r.receiver,r.crane,r.gear,r.banksman,r.operator,r.status,r.confirmedBy,r.confirmedAt,r.remarks,cargoFlags(r).map(f=>f[0]).join('; '),r.void?'YES':'',r.voidReason,r.createdBy,r.createdAt,r.timeCorrected?'YES':''])]}}
+function sheetCargo(C){return {name:'Cargo lifts',rows:[['Date','Time','Lift no. (day)','Lift reference','Cargo description','Category','Size','Measurement (L×W×H)','CCU / unit no.','Manifest no.','Direction','Weight (kg)','Weight (t)','Weight status','Quantity','Pickup location','Destination','Supplying vessel/installation','Receiving vessel/installation','Crane','Lifting equipment / sling ref','Banksman','Crane operator','Status','Completion confirmed by','Confirmed at','Remarks','Flags','Voided','Void reason','Created by','Created at','Date/time corrected'],
+ ...[...C].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>[r.date,r.time,r.dayNo,r.ref,r.desc,r.cat,r.size||'',r.dim||'',r.unit||'',r.mfNo||'',r.dir==='IN'?'INBOUND':r.dir==='OUT'?'OUTBOUND':'',r.wKg,r.wKg==null?null:Math.round(r.wKg)/1000,r.wKg==null?'MISSING':'Recorded',r.qty===''?null:r.qty,r.pickup,r.dest,r.supplier,r.receiver,r.crane,r.gear,r.banksman,r.operator,r.status,r.confirmedBy,r.confirmedAt,r.remarks,cargoFlags(r).map(f=>f[0]).join('; '),r.void?'YES':'',r.voidReason,r.createdBy,r.createdAt,r.timeCorrected?'YES':''])]}}
 function sheetPax(P,ids){return {name:'Personnel transfers',rows:[['Date','Transfer reference','Personnel name',...(ids?['Personnel ID']:[]),'Company','Position','No. of personnel','Direction','Departure location','Arrival location','Destination field','Installation / platform','Boat name','Boat ID / reg.','Departure time','Arrival time','Status','Arrival confirmed by','Confirmed at','Remarks','Flags','Voided','Void reason','Created by','Created at'],
  ...[...P].sort((a,b)=>(a.date+a.depTime).localeCompare(b.date+b.depTime)).map(r=>[r.date,r.ref,r.name,...(ids?[r.pid]:[]),r.company,r.position,r.count===''?null:r.count,r.dir==='ON'?'ONBOARD':r.dir==='OFF'?'OFFBOARD':'',r.depLoc,r.arrLoc,r.field,r.install,r.boat,r.boatReg,r.depTime,r.arrTime,r.status,r.arrConfirmedBy,r.arrConfirmedAt,r.remarks,paxFlags(r).map(f=>f[0]).join('; '),r.void?'YES':'',r.voidReason,r.createdBy,r.createdAt])]}}
 function exportReport(D){const {cs}=D;
@@ -888,14 +893,14 @@ const PDCOLS=['Originator','Carrier 1','Carrier 2','Carrier 3'];
 const AREA_TYPES=['Supply boat','Platform','Own deck','Quayside','Other'];
 const ICON={'Container':'▭','Basket':'⊔','Pallet':'▤','Chemical':'⛁','Equipment':'⚙','Pipe':'═','Tubular':'≡','Waste':'♲','Food Supply':'❄','General Cargo':'▣','Other':'…'};
 const SIZES={'Container':['6 ft half-height','8 ft','10 ft','10 ft half-height','20 ft','20 ft half-height'],'Basket':['Mini basket','10 ft','20 ft','30 ft','40 ft'],'Pallet':['Standard','Euro','Oversize'],
- 'Chemical':['IBC tote 1 m³','Drum rack','Tank'],'Equipment':['Small','Skid','Rack','Pallet'],'Pipe':['Single joint','Bundle 6 m','Bundle 9 m','Bundle 12 m'],'Tubular':['Single joint','Bundle 6 m','Bundle 9 m','Bundle 12 m'],
- 'Waste':['Skip 8 yd³','Skip 12 yd³','Compactor','Bin'],'Food Supply':['Chiller 10 ft','Freezer 10 ft','Dry box','Basket'],'General Cargo':['Box','Bag','Crate'],'Other':[]};
+ 'Chemical':['IBC tote','Drum rack','Tank'],'Equipment':['Small','Skid','Rack','Pallet'],'Pipe':['Single joint','Bundle 6 m','Bundle 9 m','Bundle 12 m'],'Tubular':['Single joint','Bundle 6 m','Bundle 9 m','Bundle 12 m'],
+ 'Waste':['Skip','Compactor','Bin'],'Food Supply':['Chiller 10 ft','Freezer 10 ft','Dry box','Basket'],'General Cargo':['Box','Bag','Crate'],'Other':[]};
 
 /* ---------- signature store (kept out of the main record to keep saves fast) ---------- */
 const SIG={cache:{},
  async put(id,data){this.cache[id]=data;try{const d=await DB.open();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(data,'sig:'+id);t.oncomplete=res;t.onerror=rej})}catch(e){try{localStorage.setItem('ops-sig-'+id,data)}catch(_){toast('Could not store the signature on this device.')}}},
  async get(id){if(!id)return null;if(this.cache[id])return this.cache[id];let v=null;try{const d=await DB.open();v=await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('sig:'+id);q.onsuccess=()=>res(q.result);q.onerror=rej})}catch(e){v=localStorage.getItem('ops-sig-'+id)}if(v)this.cache[id]=v;return v}};
-function allSigIds(){const a=[];for(const o of S.ops||[]){a.push(o.q10?.sig,o.bk?.sig,o.close?.bSig,o.close?.pSig);(o.crew||[]).forEach(c=>a.push(c.sig));(o.areas||[]).forEach(x=>a.push(x.pd?.sig))}return a.filter(Boolean)}
+function allSigIds(){const a=[];for(const o of S.ops||[]){a.push(o.q10?.sig,o.bk?.sig,o.close?.bSig,o.close?.pSig);(o.crew||[]).forEach(c=>a.push(c.sig));(o.areas||[]).forEach(x=>a.push(x.pd?.sig))}(S.manifests||[]).forEach(m=>a.push(m.photo));return a.filter(Boolean)}
 const SP={};
 const sigPad=(id,label)=>`<div class="sigbox"><canvas id="${id}" width="600" height="190"></canvas><div class="sigbar"><span>✍ ${label}</span><button type="button" class="btn sm" onclick="sigClear('${id}')">Clear</button></div></div>`;
 function bindSig(id){const c=$(id);if(!c)return;const x=c.getContext('2d');x.lineWidth=3.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1f3a';SP[id]={drawn:false};let last=null;
@@ -1031,7 +1036,8 @@ function stepAreas(o,el){if(!bkDone(o)){el.innerHTML='<div class="lock">🔒 Com
 function closeArea(a){a.status='closed';a.endAt=stamp();audit(a.name,'Lifting area closed','',[]);save()}
 function areaCard(o,x){const c=cnt(opLifts(o,x.id));const bad=x.pd.rows.some(r=>r.includes('X'));
  return `<div class="areac ${x.status==='lifting'?'live':''}"><h3>${x.no} · ${esc(x.type)} · ${esc(x.name)}</h3><div class="s">${esc(x.startAt.slice(11,16))}–${x.endAt?esc(x.endAt.slice(11,16)):'now'} · ${esc(x.crane)} · ${esc(x.from)} → ${esc(x.to)}</div>
- <div class="tags"><span class="tag ${bad?'t-bad':'t-ok'}">Pre-drops ${bad?'✗':'✓'} ${esc(x.pd.at.slice(11,16))} · ${esc(x.pd.by)}</span><span class="tag t-in">↓ ${c.i}</span><span class="tag t-out">↑ ${c.o}</span>${c.nw?`<span class="tag t-bad">${c.nw} no weight</span>`:''}<span class="tag ${x.status==='lifting'?'t-live':'t-ok'}">${x.status==='lifting'?'LIFTING':'CLOSED'}</span><button class="btn sm" type="button" onclick="showPd('${o.id}','${x.id}')">Checklist</button></div></div>`}
+ <div class="tags"><span class="tag ${bad?'t-bad':'t-ok'}">Pre-drops ${bad?'✗':'✓'} ${esc(x.pd.at.slice(11,16))} · ${esc(x.pd.by)}</span><span class="tag t-in">↓ ${c.i}</span><span class="tag t-out">↑ ${c.o}</span>${c.nw?`<span class="tag t-bad">${c.nw} no weight</span>`:''}<span class="tag ${x.status==='lifting'?'t-live':'t-ok'}">${x.status==='lifting'?'LIFTING':'CLOSED'}</span><button class="btn sm" type="button" onclick="showPd('${o.id}','${x.id}')">Checklist</button>${x.status!=='lifting'?mfFor(x).map(m=>`<button class="btn sm" type="button" onclick="mfView('${m.id}')">📄 ${esc(m.no||'Manifest')}</button>`).join(''):''}</div></div>`}
+function mfView(id){const m=S.manifests.find(x=>x.id===id);dlg(`<h3>📄 Manifest</h3>${mfCard(m,true)}<div class="actions"><button class="btn" type="button" onclick="mfEdit('${m.id}')">✎ Edit</button><button class="btn" type="button" onclick="closeDlg()">Close</button></div>`,true)}
 function showPd(oid,aid){const o=S.ops.find(z=>z.id===oid),x=o.areas.find(z=>z.id===aid);
  dlg(`<h3>Pre-Drops — ${esc(x.no+' · '+x.name)}</h3><p class="hint">Company ${esc(x.company||'—')} · From ${esc(x.from)} via ${esc(x.crane)} to ${esc(x.to)}</p>
  <table class="pdg"><tr><th style="text-align:left">Check</th>${PDCOLS.slice(0,x.pd.cols).map(c=>`<th>${c}</th>`).join('')}</tr>${PD.map((t,i)=>`<tr><td>${i+1}. ${esc(t)}</td>${x.pd.rows[i].slice(0,x.pd.cols).map(v=>`<td class="c"><b>${v==='Y'?'✓':v==='X'?'<span class=miss>✗</span>':v==='NA'?'N/A':'—'}</b></td>`).join('')}</tr>`).join('')}</table>
@@ -1077,19 +1083,22 @@ function activeArea(o,a){const L=opLifts(o,a.id).sort((x,y)=>(y.date+y.time).loc
  return `<div class="card" style="border-left:6px solid var(--info)"><div class="sec-h" style="margin:0"><h3 style="margin:0">Lifting at ${a.no} · ${esc(a.type)} · ${esc(a.name)}</h3><span class="sp"></span><span class="tag t-ok">Pre-drops ✓ ${esc(a.pd.at.slice(11,16))}</span></div>
  <div class="hint">${esc(a.crane)} · from ${esc(a.from)} to ${esc(a.to)} · ${c.n} lifts (↓${c.i} ↑${c.o})</div>
  <div class="inout"><button class="i" type="button" onclick="liftSheet('IN')">↓ IN<br><span style="font-size:13px;font-weight:600">landed on our deck</span></button><button class="o" type="button" onclick="liftSheet('OUT')">↑ OUT<br><span style="font-size:13px;font-weight:600">lifted off our deck</span></button></div>
+ ${mfBlock(o,a)}
  ${Object.keys(byT).length?`<div class="tw" style="margin-bottom:10px"><table><tr><th>Cargo</th><th class="num">↓ IN</th><th class="num">↑ OUT</th></tr>${Object.entries(byT).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.i}</td><td class="num">${v.o}</td></tr>`).join('')}</table></div>`:''}
- ${L.length?`<div class="hint">Tap a lift to add a missing weight or correct it.</div>`+L.map(r=>`<div class="lrow" onclick="liftSheet(null,'${r.id}')"><span class="no">#${r.dayNo}<br>${esc(r.time)}</span><span><span class="tag ${r.dir==='IN'?'t-in':'t-out'}">${r.dir==='IN'?'↓ IN':'↑ OUT'}</span> <b>${esc(r.cat)} ${esc(r.size||'')}</b><div class="hint">${esc(r.unit||'')}${r.qty>1?' · qty '+r.qty:''}</div></span><span class="w">${r.wKg==null?'<span class="miss" style="font-size:12px">no weight</span>':fmtN(r.wKg)+' kg'}</span></div>`).join(''):'<p class="empty">No lifts yet — tap ↓ IN or ↑ OUT as each lift lands.</p>'}</div>`}
+ ${L.length?`<div class="hint">Tap a lift to add a missing weight or correct it.</div>`+L.map(r=>`<div class="lrow" onclick="liftSheet(null,'${r.id}')"><span class="no">#${r.dayNo}<br>${esc(r.time)}</span><span><span class="tag ${r.dir==='IN'?'t-in':'t-out'}">${r.dir==='IN'?'↓ IN':'↑ OUT'}</span> <b>${esc(r.cat)} ${esc(r.size||'')}</b><div class="hint">${esc([r.unit,dimTxt(r.dims)].filter(Boolean).join(' · '))}${r.qty>1?' · qty '+r.qty:''}</div></span><span class="w">${r.wKg==null?'<span class="miss" style="font-size:12px">no weight</span>':fmtN(r.wKg)+' kg'}</span></div>`).join(''):'<p class="empty">No lifts yet — tap ↓ IN or ↑ OUT as each lift lands.</p>'}</div>`}
 function bindActive(){}
 
 /* lift detail sheet */
-function liftSheet(dir,id){let r=id?S.cargo.find(x=>x.id===id):null;const o=r?(S.ops||[]).find(x=>x.id===r.opId)||null:openOp();
+function liftSheet(dir,id,pre){let r=id?S.cargo.find(x=>x.id===id):null;const o=r?(S.ops||[]).find(x=>x.id===r.opId)||null:openOp();
  const a=r?((o&&o.areas.find(z=>z.id===r.areaId))||{name:r.dir==='IN'?r.pickup:r.dest,crane:r.crane}):curArea(o);
  const last=!r&&o?opLifts(o).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))[0]:null;
- const d=LV.sheet={dir:r?r.dir:dir,cat:r?r.cat:'',size:r?r.size||'':'',unit:r?r.unit||'':'',qty:r?r.qty:1,w:r&&r.wKg!=null?(r.wUnit==='t'?r.wKg/1000:r.wKg):'',u:r?r.wUnit||'kg':'kg',desc:r?r.desc:'',remarks:r?r.remarks:''};
- const draw=()=>{dlg(`<h3>${r?'Lift '+esc(r.ref)+' · '+esc(r.time):'New lift · '+nowHM()+' · '+esc(a.name)}</h3>
+ const d=LV.sheet={dir:r?r.dir:dir,cat:r?r.cat:'',size:r?r.size||'':'',unit:r?r.unit||'':'',qty:r?r.qty:1,w:r&&r.wKg!=null?(r.wUnit==='t'?r.wKg/1000:r.wKg):'',u:r?r.wUnit||'kg':'kg',desc:r?r.desc:'',remarks:r?r.remarks:'',dims:r?r.dims||null:null};
+ if(pre)Object.assign(d,{cat:pre.cat||'',unit:pre.unit,qty:pre.qty,w:pre.w,u:'kg',dims:pre.dims?{...pre.dims}:null,remarks:pre.remarks});
+ const draw=()=>{dlg(`<h3>${r?'Lift '+esc(r.ref)+' · '+esc(r.time):'New lift · '+nowHM()+' · '+esc(a.name)}</h3>${pre?`<div class="note">📄 From manifest ${esc(pre.no||'')} line ${pre.k+1} — check the cargo and the weight against the tag before saving.</div>`:''}
  <div class="seg" id="lsDir" style="margin-bottom:10px"><button type="button" class="IN ${d.dir==='IN'?'on':''}" data-v="IN">↓ IN (onto our deck)</button><button type="button" class="OUT ${d.dir==='OUT'?'on':''}" data-v="OUT">↑ OUT</button></div>
  <div class="hint">Cargo type</div><div class="tgrid" id="lsCat">${CATS.map(c=>`<button type="button" class="${d.cat===c?'on':''}" data-v="${c}"><i>${ICON[c]||'▣'}</i>${c==='Food Supply'?'Food':c==='General Cargo'?'General':c}</button>`).join('')}</div>
  <div class="hint">Size</div><div class="qchips" id="lsSize">${(SIZES[d.cat]||[]).map(z=>`<button type="button" class="${d.size===z?'on':''}" data-v="${esc(z)}">${esc(z)}</button>`).join('')}<input type="text" id="lsSizeT" value="${esc((SIZES[d.cat]||[]).includes(d.size)?'':d.size)}" placeholder="Other size…" style="width:150px;min-height:38px" list="dl-size"></div>
+ <div class="hint" style="margin-top:6px">Measurement L × W × H (metre / cm / feet)</div>${dimIn('lsD',d.dims)}
  <div class="form" style="grid-template-columns:2fr 1fr"><label class="f"><span>CCU / unit no.</span><input type="text" id="lsUnit" value="${esc(d.unit)}" list="dl-unitno"></label><label class="f"><span>Qty</span><input type="number" id="lsQty" value="${esc(d.qty)}" min="1" step="1" inputmode="numeric"></label></div>
  <label class="f" style="margin-top:8px"><span>Gross weight (from tag / manifest / load cell)</span><div class="wrow"><input type="number" id="lsW" value="${esc(d.w)}" min="0" step="any" inputmode="decimal" placeholder="Leave blank if not known"><select id="lsU"><option value="kg" ${d.u!=='t'?'selected':''}>kg</option><option value="t" ${d.u==='t'?'selected':''}>tonnes</option></select></div><span class="hint" id="lsConv">${weightHint(d.w,d.u)}</span></label>
  <label class="f" style="margin-top:8px"><span>Description / remarks (optional)</span><input type="text" id="lsRem" value="${esc(d.remarks)}" placeholder="e.g. grocery, drill pipe, empty"></label>
@@ -1097,24 +1106,26 @@ function liftSheet(dir,id){let r=id?S.cargo.find(x=>x.id===id):null;const o=r?(S
  <p class="hint" id="lsMsg"></p>
  <div class="actions">${!r&&last?`<button class="btn" type="button" id="lsSame">Same as last</button>`:''}<button class="btn ok" type="button" id="lsGo">${r?'Save changes':'Save — lift landed ✓'}</button>${r?`<button class="btn danger" type="button" id="lsVoid">🗑 Delete this lift</button>`:''}<button class="btn" type="button" onclick="closeDlg()">Back</button></div>
  <p class="hint">Saving confirms this lift is complete (landed and released), recorded as confirmed by ${esc(ME.name)}.</p>${datalists()}`);
- const keep=()=>{d.unit=$('lsUnit').value.trim();d.qty=num($('lsQty').value);d.w=$('lsW').value.trim();d.u=$('lsU').value;d.remarks=$('lsRem').value.trim();const t=$('lsSizeT').value.trim();if(t)d.size=t};
+ const keep=()=>{d.unit=$('lsUnit').value.trim();d.qty=num($('lsQty').value);d.w=$('lsW').value.trim();d.u=$('lsU').value;d.remarks=$('lsRem').value.trim();d.dims=dimRead('lsD');const t=$('lsSizeT').value.trim();if(t)d.size=t};
  $('lsDir').querySelectorAll('button').forEach(b=>b.onclick=()=>{d.dir=b.dataset.v;$('lsDir').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
  $('lsCat').querySelectorAll('button').forEach(b=>b.onclick=()=>{keep();if(d.cat!==b.dataset.v){d.cat=b.dataset.v;d.size=''}draw()});
  $('lsSize').querySelectorAll('button').forEach(b=>b.onclick=()=>{d.size=b.dataset.v;$('lsSizeT').value='';$('lsSize').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
  $('lsSizeT').oninput=()=>{if($('lsSizeT').value)$('lsSize').querySelectorAll('button').forEach(x=>x.classList.remove('on'))};
  const cv=()=>$('lsConv').textContent=weightHint($('lsW').value,$('lsU').value);$('lsW').oninput=cv;$('lsU').onchange=cv;
- if($('lsSame'))$('lsSame').onclick=()=>{keep();Object.assign(d,{dir:last.dir,cat:last.cat,size:last.size||'',qty:last.qty||1});draw()};
+ if($('lsSame'))$('lsSame').onclick=()=>{keep();Object.assign(d,{dir:last.dir,cat:last.cat,size:last.size||'',qty:last.qty||1,dims:last.dims?{...last.dims}:null});draw()};
  if($('lsVoid'))$('lsVoid').onclick=()=>{const why=$('lsWhy').value.trim();if(!why)return $('lsMsg').innerHTML='<span class="miss">Type the reason in the box above (e.g. entered twice, wrong cargo), then press Delete.</span>';r.void=true;r.voidReason=why;r.voidBy=ME.name;r.voidAt=stamp();logAudit('cargo',r.ref,'Deleted (voided)',why,[['void',false,true]]);save();closeDlg();refresh();toast('Lift '+r.ref+' deleted — it is out of the totals and the summary.')};
  $('lsGo').onclick=()=>{keep();const m=t=>$('lsMsg').innerHTML='<span class="miss">'+t+'</span>';
   if(!d.dir)return m('Choose ↓ IN or ↑ OUT.');if(!d.cat)return m('Choose the cargo type.');if(!(d.qty>=1&&Number.isInteger(d.qty)))return m('Quantity must be a whole number of 1 or more.');
   let wKg=null;if(d.w!==''){const n=num(d.w);if(n==null||n<=0)return m('Weight must be a positive number, or left blank if not known.');wKg=Math.round((d.u==='t'?n*1000:n)*1000)/1000}
-  const IN=d.dir==='IN';const fields={dir:d.dir,cat:d.cat,size:d.size,unit:d.unit,qty:d.qty,wKg,wUnit:d.u,remarks:d.remarks,desc:(d.remarks||'')&&r?r.desc:[d.cat,d.size].filter(Boolean).join(' ')+(d.remarks?' — '+d.remarks:''),
+  const IN=d.dir==='IN';if(d.dims&&[d.dims.l,d.dims.w,d.dims.h].some(v=>v==null))return m('Fill in all three measurements (L, W, H), or leave all three blank.');
+  const fields={dir:d.dir,cat:d.cat,size:d.size,dims:d.dims,dim:dimTxt(d.dims),unit:d.unit,qty:d.qty,wKg,wUnit:d.u,remarks:d.remarks,desc:(d.remarks||'')&&r?r.desc:[d.cat,d.size].filter(Boolean).join(' ')+(d.remarks?' — '+d.remarks:''),
    pickup:IN?a.name:o?.location,dest:IN?o?.location:a.name,supplier:IN?a.name:o?.location,receiver:IN?o?.location:a.name};
   if(r&&!o){delete fields.pickup;delete fields.dest;delete fields.supplier;delete fields.receiver}
   if(r){const why=$('lsWhy').value.trim();if(!why)return m('Give a reason for the change.');fields.desc=[d.cat,d.size].filter(Boolean).join(' ')+(d.remarks?' — '+d.remarks:'');
    const old={...r};Object.assign(r,fields,{updatedAt:stamp(),updatedBy:ME.name});const ch=diff(old,r,CKEYS);if(!ch.length){closeDlg();return}logAudit('cargo',r.ref,'Edited',why,ch);save();closeDlg();refresh();toast('Saved '+r.ref);return}
   const date=today();const rec=Object.assign({id:uid(),ref:nextRef('cargo',date),date,time:nowHM(),dayNo:nextDayNo(date),crane:a.crane,gear:o.gear||'',banksman:o.banksman,operator:o.operator,status:'Completed',confirmedBy:ME.name,confirmedAt:stamp(),
    opId:o.id,areaId:a.id,void:false,createdBy:ME.name,createdAt:stamp()},fields);
+  if(pre){const mm=(S.manifests||[]).find(x=>x.id===pre.mf);if(mm&&mm.items[pre.k]){mm.items[pre.k].liftId=rec.id;rec.mfId=mm.id;rec.mfNo=mm.no;rec.wSrc=wKg!=null&&wKg===mm.items[pre.k].wKg?'manifest':''}}
   S.cargo.push(rec);logAudit('cargo',rec.ref,'Created','Lifting operation — '+a.name,[]);save();closeDlg();refresh();toast('Lift #'+rec.dayNo+' saved — '+(IN?'↓ IN':'↑ OUT')+' '+rec.desc+(wKg==null?' (no weight)':''))}};
  draw()}
 
@@ -1122,7 +1133,7 @@ function liftSheet(dir,id){let r=id?S.cargo.find(x=>x.id===id):null;const o=r?(S
 function dayEdit(d){const L=live(S.cargo).filter(r=>r.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));const ops=liveOps().filter(o=>o.date===d);
  dlg(`<h3>Edit or delete — ${esc(d)}</h3>
  <p class="hint">Tap a lift to correct it or delete it (🗑 at the bottom of the lift). Deleted lifts leave the totals and the daily summary; they stay in the audit trail.</p>
- ${L.length?L.map(r=>`<div class="lrow" onclick="liftSheet(null,'${r.id}')"><span class="no">#${r.dayNo||''}<br>${esc(r.time)}</span><span><span class="tag ${r.dir==='IN'?'t-in':'t-out'}">${r.dir==='IN'?'↓ IN':'↑ OUT'}</span> <b>${esc(r.cat)} ${esc(r.size||'')}</b><div class="hint">${esc(r.unit||'')}${r.qty>1?' · qty '+r.qty:''}${r.status!=='Completed'?' · '+esc(r.status):''}</div></span><span class="w">${r.wKg==null?'<span class="miss" style="font-size:12px">no weight</span>':fmtN(r.wKg)+' kg'}</span></div>`).join(''):'<p class="empty">No lifts on this day.</p>'}
+ ${L.length?L.map(r=>`<div class="lrow" onclick="liftSheet(null,'${r.id}')"><span class="no">#${r.dayNo||''}<br>${esc(r.time)}</span><span><span class="tag ${r.dir==='IN'?'t-in':'t-out'}">${r.dir==='IN'?'↓ IN':'↑ OUT'}</span> <b>${esc(r.cat)} ${esc(r.size||'')}</b><div class="hint">${esc([r.unit,dimTxt(r.dims)].filter(Boolean).join(' · '))}${r.qty>1?' · qty '+r.qty:''}${r.status!=='Completed'?' · '+esc(r.status):''}</div></span><span class="w">${r.wKg==null?'<span class="miss" style="font-size:12px">no weight</span>':fmtN(r.wKg)+' kg'}</span></div>`).join(''):'<p class="empty">No lifts on this day.</p>'}
  ${ops.length?`<h3 style="margin-top:14px">Whole lifting operation</h3><p class="hint">Started wrong? Delete the whole operation (forms, signatures, areas and all its lifts), then start a new one in the Lifting tab.</p>`+ops.map(o=>`<div class="actions" style="margin:6px 0"><button class="btn danger" type="button" onclick="voidOp('${o.id}')">🗑 Delete operation — ${esc(o.location)} (${opLifts(o).length} lifts)</button></div>`).join(''):''}
  <div class="actions"><button class="btn" type="button" onclick="closeDlg()">Close</button></div>`)}
 function voidOp(id){const o=S.ops.find(x=>x.id===id);if(!o||!can('cargo'))return;const L=live(S.cargo).filter(r=>r.opId===o.id);
@@ -1193,7 +1204,7 @@ async function renderDay(d){const D=dayData(d);const pages=[];let x,y;
  /* all lifts */
  band(`All lifts (${D.L.length})`);
  table([{h:'#',w:4},{h:'Time',w:7},{h:'Area / vessel',w:17},{h:'Dir',w:8},{h:'Cargo',w:14},{h:'Size',w:13},{h:'CCU / unit',w:12},{h:'Qty',w:5,r:1},{h:'Gross kg',w:20,r:1}],
-  D.L.map(r=>{const a=D.areas.find(z=>z.id===r.areaId);return [r.dayNo,r.time,a?a.no+' '+a.name:(r.dir==='IN'?r.supplier||r.pickup:r.receiver||r.dest),{t:r.dir==='IN'?'↓ IN':'↑ OUT',b:1,c:r.dir==='IN'?'#0b7a45':'#a65300'},r.cat,r.size||'—',r.unit||'—',r.qty,r.wKg==null?{t:'NOT RECORDED',b:1,c:'#c0261f'}:fmtN(r.wKg)]}),{rh:D.L.length>30?27:30});
+  D.L.map(r=>{const a=D.areas.find(z=>z.id===r.areaId);return [r.dayNo,r.time,a?a.no+' '+a.name:(r.dir==='IN'?r.supplier||r.pickup:r.receiver||r.dest),{t:r.dir==='IN'?'↓ IN':'↑ OUT',b:1,c:r.dir==='IN'?'#0b7a45':'#a65300'},r.cat,sizeTxt(r,1)||'—',r.unit||'—',r.qty,r.wKg==null?{t:'NOT RECORDED',b:1,c:'#c0261f'}:fmtN(r.wKg)]}),{rh:D.L.length>30?27:30});
  /* checks */
  band('Before-lift checks');
  if(!D.ops.length){T('No lifting operation forms recorded for this day.',PM,y+20,F(400,18),'#56657a');y+=34}
@@ -1266,6 +1277,154 @@ function dlRangeXlsx(){const days=selDays();const a=days[0],b=days[days.length-1
 const _dash=R.dash;R.dash=()=>{_dash();const o=openOp();const a=curArea(o);
  $('v-dash').insertAdjacentHTML('afterbegin',`<div class="card navy" style="margin-top:8px"><div class="sec-h" style="margin:0"><div><b style="font-size:17px">${o?'⇅ Lifting in progress — '+esc(o.location):'⇅ No lifting operation open'}</b><div style="color:#b9c9df;font-size:13px">${o?(a?'Area '+a.no+' · '+esc(a.name)+' · '+cnt(opLifts(o)).n+' lifts so far':q10Done(o)?'Choose or start a lifting area':'10 Questions not yet confirmed'):'Start one before the first lift of the day'}</div></div><span class="sp"></span><button class="btn" type="button" onclick="go('lift')" style="background:#fff">${o?'Open':'Start lifting'}</button><button class="btn" type="button" onclick="previewDay(dashDate)" style="background:#ffffff22;color:#fff">👁 Day summary</button></div></div>`)};
 
+/* ===== manifest reader: offline OCR (Tesseract) + table parser ===== */
+const MF={
+ loaded:null,
+ load(){return this.loaded||(this.loaded=new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>{MF.loaded=null;rej(new Error('The text-reader files are missing.'))};document.head.appendChild(s)}))},
+ img(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not open the photo.'));i.src=src})},
+ /* grey -> deskew -> local threshold -> remove ruled lines */
+ prep(im){const sc=Math.min(4000/im.width,Math.sqrt(16e6/(im.width*im.height)),3);const W=Math.round(im.width*sc),H=Math.round(im.height*sc);
+  let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+  const g=(cv)=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data,n=cv.width*cv.height,o=new Float32Array(n);for(let i=0;i<n;i++){const r=d[4*i],gg=d[4*i+1],b=d[4*i+2];o[i]=0.6*Math.min(r,gg,b)+0.4*(0.3*r+0.59*gg+0.11*b)}return o};
+  // skew from a small copy
+  const s2=Math.min(1,900/W),w2=Math.round(W*s2),h2=Math.round(H*s2);const sm=document.createElement('canvas');sm.width=w2;sm.height=h2;sm.getContext('2d').drawImage(c,0,0,w2,h2);
+  const gs=g(sm);let mean=0;for(const v of gs)mean+=v;mean/=gs.length;const pts=[];for(let y=0;y<h2;y++)for(let xx=0;xx<w2;xx++)if(gs[y*w2+xx]<mean*0.6)pts.push(xx,y);
+  let best=0,bv=-1;for(let a=-6;a<=6.001;a+=0.2){const t=a*Math.PI/180,sn=Math.sin(t),cs=Math.cos(t),bins=new Float32Array(h2*2+10);for(let i=0;i<pts.length;i+=2){const yy=Math.round(-pts[i]*sn+pts[i+1]*cs+h2*0.5);if(yy>=0&&yy<bins.length)bins[yy]++}let v=0;for(let i=1;i<bins.length;i++){const dd=bins[i]-bins[i-1];v+=dd*dd}if(v>bv){bv=v;best=a}}
+  if(Math.abs(best)>0.1){const r=document.createElement('canvas');r.width=W;r.height=H;const rx=r.getContext('2d',{willReadFrequently:true});rx.fillStyle='#fff';rx.fillRect(0,0,W,H);rx.translate(W/2,H/2);rx.rotate(-best*Math.PI/180);rx.drawImage(c,-W/2,-H/2);c=r;x=rx}
+  const G=g(c);const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let xx=0;xx<W;xx++){rs+=G[y*W+xx];I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+rs}}
+  const R=Math.max(12,Math.round(W/70)),B=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);for(let xx=0;xx<W;xx++){const x0=Math.max(0,xx-R),x1=Math.min(W,xx+R+1);const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));B[y*W+xx]=G[y*W+xx]<m*0.85&&G[y*W+xx]<200?1:0}}
+  const LH=Math.round(W/22),LV=Math.round(W/55),K=new Uint8Array(B);
+  for(let y=0;y<H;y++){let s=-1;for(let xx=0;xx<=W;xx++){const on=xx<W&&B[y*W+xx];if(on&&s<0)s=xx;if(!on&&s>=0){if(xx-s>LH)for(let k=s;k<xx;k++)K[y*W+k]=0;s=-1}}}
+  for(let xx=0;xx<W;xx++){let s=-1;for(let y=0;y<=H;y++){const on=y<H&&B[y*W+xx];if(on&&s<0)s=y;if(!on&&s>=0){if(y-s>LV)for(let k=s;k<y;k++)K[k*W+xx]=0;s=-1}}}
+  const out=x.createImageData(W,H);for(let i=0;i<W*H;i++){const v=K[i]?0:255;out.data[4*i]=out.data[4*i+1]=out.data[4*i+2]=v;out.data[4*i+3]=255}
+  const oc=document.createElement('canvas');oc.width=W;oc.height=H;oc.getContext('2d').putImageData(out,0,0);return {canvas:oc,skew:best}},
+ async read(src,prog){await this.load();prog&&prog('Preparing the photo…',5);const im=await this.img(src);const {canvas}=this.prep(im);
+  prog&&prog('Loading the text reader…',15);
+  const w=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:true,cacheMethod:'none',workerBlobURL:false,
+   logger:m=>{if(prog&&m.status==='recognizing text')prog('Reading the manifest…',20+Math.round(m.progress*75))}});
+  try{await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});const r=await w.recognize(canvas,{},{blocks:true,text:true});
+   const words=[];for(const b of r.data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)for(const wd of l.words)if(wd.confidence>25&&wd.text.trim())words.push({t:wd.text.trim(),x0:wd.bbox.x0,x1:wd.bbox.x1,y0:wd.bbox.y0,y1:wd.bbox.y1,c:wd.confidence});
+   prog&&prog('Done',100);return {words,rows:this.rows(words),canvas}}finally{await w.terminate()}},
+ /* group words into table rows, following a gentle slope across the page */
+ rows(words){if(!words.length)return[];const hs=words.map(w=>w.y1-w.y0).sort((a,b)=>a-b),mh=hs[hs.length>>1]||20,tol=mh*0.6;
+  const W=words.slice().sort((a,b)=>a.x0-b.x0),G=[];
+  for(const w of W){const yc=(w.y0+w.y1)/2;let bg=null,bd=1e9;for(const g of G){const l=g[g.length-1];const ly=(l.y0+l.y1)/2;const gap=w.x0-l.x1;if(gap<-mh)continue;const d=Math.abs(yc-ly)+Math.max(0,gap)*0.004;if(Math.abs(yc-ly)<tol&&d<bd){bd=d;bg=g}}if(bg)bg.push(w);else G.push([w])}
+  return G.map(g=>({y:g.reduce((s,w)=>s+(w.y0+w.y1)/2,0)/g.length,text:g.map(w=>w.t).join(' '),words:g})).sort((a,b)=>a.y-b.y)},
+ CATMAP:[[/CONTAINER|CONT\b|CCU|BOX/,'Container'],[/BASKET/,'Basket'],[/PALLET/,'Pallet'],[/TOTE|IBC|TANK|DRUM|CHEM/,'Chemical'],[/PIPE/,'Pipe'],[/TUBULAR|CASING|JOINT/,'Tubular'],[/SKIP|WASTE|COMPACTOR|BIN\b/,'Waste'],[/CHILLER|FREEZER|FOOD|GROCER|PROVISION/,'Food Supply'],[/RACK|SKID|PUMP|GENERATOR|EQUIP|MACHINE|WINCH|REEL/,'Equipment']],
+ cat(desc){const u=(desc||'').toUpperCase();for(const [re,c] of this.CATMAP)if(re.test(u))return c;return 'General Cargo'},
+ num(s){if(s==null)return null;const n=parseFloat(String(s).replace(/,/g,''));return isFinite(n)?n:null},
+ KNOWN:['CONTAINER','BASKET','BOTTLE RACK','TOTE TANK','PALLET','SKIP','HALF HEIGHT','OPEN TOP','CHILLER','FREEZER','DRUM RACK','GAS RACK','PIPE','CASING','TUBULAR','CHEMICAL','TANK','SKID','RACK','BOX','CRATE','REEL','COMPACTOR','WASTE','GROCERY','EQUIPMENT'],
+ lev(a,b){const m=a.length,n=b.length,d=[...Array(n+1).keys()];for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[n]},
+ word(w){const u=w.toUpperCase().replace(/[^A-Z]/g,'');if(u.length<3)return null;let best=null,bd=9;for(const k of this.KNOWN)for(const kw of k.split(' ')){const dd=this.lev(u,kw);const lim=kw.length>=8?3:kw.length>=6?2:1;if(dd<=lim&&dd<bd){bd=dd;best=kw}}return best},
+ dimN(s){s=s.replace(',','.');let n=parseFloat(s);if(!isFinite(n))return null;if(!s.includes('.')&&n>=100)n=n/100;else if(n>30)n=n/100;return Math.round(n*100)/100},
+ parse(rows,allText){const items=[];const fix=s=>s.replace(/[|\[\]{}]/g,' ').replace(/(\d)\s*[%×*]\s*(?=\d)/g,'$1X').replace(/(\d)\s*[xX]\s*(?=\d)/g,'$1X');
+  const DIM=/(\d{1,3}(?:[.,]\d{1,2})?)X(\d{1,3}(?:[.,]\d{1,2})?)X\s*(\d{1,3}(?:[.,]\d{1,2})?)/;
+  const WT=/\b\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?\b|\b\d{3,6}\.\d{2}\b/g;
+  for(const r of rows){const t=fix(r.text);const dm=t.match(DIM);const rest=dm?t.replace(dm[0],' '):t;const ws=(rest.match(WT)||[]).map(s=>this.num(s)).filter(n=>n>0);
+   const kw=r.words.map(w=>this.word(w.t)).filter(Boolean);
+   if(!dm&&!ws.length)continue;if(/TOTAL/i.test(t)&&!dm)continue;
+   const q=t.match(/\b(\d{1,3})\s+(EA|PCS?|SET|LOT|UNIT|NOS?|PKG)\b/i);
+   const ser=rest.replace(WT,' ').match(/\b(\d{4,6})\b/);
+   const col=t.match(/([A-Z]{1,4}[\s\-]?[A-Z0-9\-()]{2,14})\s*[:;]/i);
+   let desc=[...new Set(kw)].join(' ');if(/BOTTLE/.test(desc)&&/RACK/.test(desc))desc='BOTTLE RACK';if(/TOTE/.test(desc))desc='TOTE TANK';
+   let w=ws[0]??null;if(ws.length>1&&ws[0]!==ws[1]){const a=ws[0],b=ws[1];if(Math.abs(a/b-100)<1||Math.abs(a/b-10)<0.1)w=b}
+   items.push({qty:q?+q[1]:1,unit:col&&/\d/.test(col[1])?col[1].trim():'',desc,serial:ser?ser[1]:'',
+    dims:dm?{l:this.dimN(dm[1]),w:this.dimN(dm[2]),h:this.dimN(dm[3]),u:'m'}:null,wKg:w,raw:r.text})}
+  const nd=items.filter(i=>i.dims).length;const kept=nd>=2?items.filter(i=>i.dims||/\b(EA|PCS?|SET|LOT|UNIT)\b/i.test(i.raw)):items;items.length=0;items.push(...kept);
+  items.forEach(i=>i.cat=i.desc?this.cat(i.desc):'');
+  const T=allText||rows.map(r=>r.text).join('\n');const g=re=>{const m=T.match(re);return m?m[1].trim():''};
+  return {no:g(/\b([A-Z]{3,}\d*-\d{1,3}-\d{4}-\d{2,4})\b/)||g(/Number\s*[:;]?\s*([A-Z0-9][A-Z0-9\-\/]{5,})/i),trip:g(/\b(0\d{5})\b/)||g(/Trip\s*N[o0]?\s*[:;]?\s*(\d{3,})/i),date:g(/(\d{1,2}\s*\/\s*[A-Za-z]{3}\s*\/\s*\d{2,4})/),
+   to:g(/WORKBOAT\)?\s*[:;]?\s*([A-Z][A-Z0-9 .\-]{2,30}?)(?:\s{2,}|\s+[a-z]|$)/m),items}}
+};
+
+/* ===== measurements: metre / cm / feet only ===== */
+const DIMU=['m','cm','ft'];
+function dimTxt(d,compact){if(!d||![d.l,d.w,d.h].some(v=>v!=null))return '';const f=v=>v==null?'?':String(+(+v).toFixed(d.u==='cm'?0:2));return compact?`${f(d.l)}×${f(d.w)}×${f(d.h)} ${d.u||'m'}`:`${f(d.l)} × ${f(d.w)} × ${f(d.h)} ${d.u||'m'}`}
+const sizeTxt=(r,c)=>[r.size,dimTxt(r.dims,c)].filter(Boolean).join(' · ');
+const dimIn=(p,d)=>{d=d||{};return `<div class="dimrow"><input type="number" id="${p}L" value="${d.l??''}" step="any" min="0" inputmode="decimal" placeholder="L"><span>×</span><input type="number" id="${p}W" value="${d.w??''}" step="any" min="0" inputmode="decimal" placeholder="W"><span>×</span><input type="number" id="${p}H" value="${d.h??''}" step="any" min="0" inputmode="decimal" placeholder="H"><select id="${p}U">${DIMU.map(u=>`<option ${((d.u||'m')===u)?'selected':''}>${u}</option>`).join('')}</select></div>`};
+function dimRead(p){const v=k=>{const n=num($(p+k).value);return n!=null&&n>0?n:null};const d={l:v('L'),w:v('W'),h:v('H'),u:$(p+'U').value};return [d.l,d.w,d.h].some(x=>x!=null)?d:null}
+
+/* ===== shipping manifest: photo → read → check & edit → tick off as each lift lands ===== */
+const liveLift=id=>id?S.cargo.find(r=>r.id===id&&!r.void):null;
+function mfFor(a){return (S.manifests||[]).filter(m=>!m.void&&m.areaId===a.id)}
+function mfBlock(o,a){const M=mfFor(a);
+ return `<div class="mfbox"><div class="sec-h" style="margin:0 0 6px"><h3 style="margin:0">📄 Shipping manifest</h3><span class="sp"></span><button class="btn sm pri" type="button" onclick="mfNew('${o.id}','${a.id}')">+ Add manifest</button></div>
+ ${M.length?M.map(m=>mfCard(m)).join(''):'<p class="hint" style="margin:0">Take a photo of the manifest — the app reads it and fills in the cargo list. You check it, then tick each one off as it lands.</p>'}</div>`}
+function mfCard(m,ro){const done=m.items.filter(i=>liveLift(i.liftId)).length;const IN=m.dir==='IN';
+ return `<div class="mfc"><div class="mfh"><span class="tag ${IN?'t-in':'t-out'}">${IN?'↓ IN':'↑ OUT'}</span><b>${esc(m.no||'Manifest')}</b><span class="hint">${esc([m.trip&&'Trip '+m.trip,m.date,m.from&&'from '+m.from,m.to&&'to '+m.to].filter(Boolean).join(' · '))}</span><span class="sp"></span><span class="tag ${done&&done===m.items.length?'t-ok':'t-live'}">${done}/${m.items.length} ${IN?'landed':'lifted'}</span></div>
+ ${m.items.map((it,k)=>{const L=liveLift(it.liftId);return `<div class="mfi${L?' done':''}"><span class="mfn">${k+1}</span><span class="mft"><b>${esc(it.desc||it.cat||'Cargo')}</b>${it.unit?' · '+esc(it.unit):''}<span class="hint">${esc([it.cat,dimTxt(it.dims),it.qty>1?'qty '+it.qty:''].filter(Boolean).join(' · '))} · ${it.wKg!=null?fmtN(it.wKg)+' kg':'<span class="miss">no weight</span>'}</span></span>${L?`<span class="tag t-ok">✓ #${L.dayNo} ${esc(L.time)}</span>`:ro?'<span class="tag">not yet</span>':`<button class="btn sm ok" type="button" onclick="mfLift('${m.id}',${k})">${IN?'↓ Landed':'↑ Lifted'}</button>`}</div>`}).join('')}
+ <div class="actions" style="margin-top:6px">${m.photo?`<button class="btn sm" type="button" onclick="mfPhoto('${m.id}')">🖼 Manifest photo</button>`:''}${ro?'':`<button class="btn sm" type="button" onclick="mfEdit('${m.id}')">✎ Check / edit</button>`}</div></div>`}
+async function mfPhoto(id){const m=S.manifests.find(x=>x.id===id);const src=await SIG.get(m.photo);dlg(`<h3>📄 ${esc(m.no||'Manifest')}</h3>${src?`<img src="${src}" class="mfimg big">`:'<p class="empty">Photo not on this device.</p>'}<div class="actions"><button class="btn" type="button" onclick="closeDlg()">Close</button></div>`,true)}
+let MFD=null;
+const mfBlank=()=>({qty:1,desc:'',unit:'',serial:'',cat:'',dims:null,wKg:null});
+function mfNew(oid,aid){const a=S.ops.find(o=>o.id===oid)?.areas.find(x=>x.id===aid);MFD={id:null,opId:oid,areaId:aid,dir:'IN',no:'',trip:'',date:'',from:a?.name||'',to:'',img:null,src:null,items:[]};mfStart()}
+function mfStart(msg){const d=MFD;
+ dlg(`<h3>📄 Add a shipping manifest</h3>
+ <div class="seg" id="mfDir" style="margin-bottom:6px"><button type="button" class="IN ${d.dir==='IN'?'on':''}" data-v="IN">↓ IN — coming to our deck</button><button type="button" class="OUT ${d.dir==='OUT'?'on':''}" data-v="OUT">↑ OUT — leaving our deck</button></div>
+ <p class="hint">IN = cargo we receive from the vessel or the port. OUT = cargo we send.</p>
+ <label class="btn pri" style="display:inline-flex;align-items:center;gap:8px;margin:6px 0">📷 Take or choose the manifest photo<input type="file" accept="image/*" capture="environment" id="mfFile" style="display:none"></label>
+ <div id="mfPrev">${d.img?`<img src="${d.img}" class="mfimg">`:''}</div>
+ <div id="mfProg">${msg||''}</div>
+ <p class="hint">Tip: lay the manifest flat, fill the screen with the table, good light, no shadow.</p>
+ <div class="actions"><button class="btn ok" type="button" id="mfRead" ${d.img?'':'disabled'}>🔎 Read it & fill in the cargo</button><button class="btn" type="button" id="mfType">✎ Type it in myself</button><button class="btn" type="button" onclick="closeDlg()">Cancel</button></div>`,true);
+ $('mfDir').querySelectorAll('button').forEach(b=>b.onclick=()=>{d.dir=b.dataset.v;$('mfDir').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+ $('mfFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(d.src)URL.revokeObjectURL(d.src);d.src=URL.createObjectURL(f);d.imgNew=1;
+  try{const im=await MF.img(d.src);const k=Math.min(1,2200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);d.img=c.toDataURL('image/jpeg',0.82)}
+  catch(err){$('mfProg').innerHTML='<span class="miss">'+esc(err.message)+'</span>';return}
+  $('mfPrev').innerHTML=`<img src="${d.img}" class="mfimg">`;$('mfRead').disabled=false};
+ $('mfType').onclick=()=>{if(!d.items.length)d.items.push(mfBlank());mfTable()};
+ $('mfRead').onclick=async()=>{$('mfRead').disabled=true;$('mfType').disabled=true;
+  const P=(t,p)=>{if($('mfProg'))$('mfProg').innerHTML=`<div class="hint">${esc(t)}</div><div class="pbar"><i style="width:${p}%"></i></div>`};
+  try{const r=await MF.read(d.src||d.img,P);const res=MF.parse(r.rows);
+   for(const k of ['no','trip','date','to'])if(res[k]&&!d[k])d[k]=res[k];
+   d.items=res.items.map(i=>({qty:i.qty||1,desc:i.desc||'',unit:i.unit||'',serial:i.serial||'',cat:i.cat||'',dims:i.dims,wKg:i.wKg,ocr:1}));d.ocr=true;
+   if(!d.items.length){d.items.push(mfBlank());return mfTable('<div class="note bad">Could not find the cargo lines in this photo. Type them in below, or go back and take a clearer, straighter photo.</div>')}
+   mfTable()}
+  catch(err){mfStart('<div class="note bad">'+esc(err.message||String(err))+' You can still type the manifest in yourself.</div>')}}}
+function mfTable(msg){const d=MFD;const cats=CATS;
+ const row=(it,i)=>`<div class="mfrow" data-i="${i}"><div class="mfrh"><b>Line ${i+1}</b><span class="sp"></span>${liveLift(it.liftId)?'<span class="tag t-ok">✓ lifted</span>':`<button type="button" class="btn sm danger" data-del="${i}">✕ Remove</button>`}</div>
+ <div class="mfg"><label class="f"><span>Description</span><input type="text" data-k="desc" value="${esc(it.desc)}" placeholder="e.g. CONTAINER"></label>
+ <label class="f"><span>Cargo type</span><select data-k="cat" class="${it.cat?'':'bad-in'}"><option value="">— choose —</option>${cats.map(c=>`<option ${it.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
+ <label class="f"><span>CCU / unit no.</span><input type="text" data-k="unit" value="${esc(it.unit)}" placeholder="e.g. FR057"></label>
+ <label class="f"><span>Serial / voucher</span><input type="text" data-k="serial" value="${esc(it.serial)}"></label>
+ <label class="f"><span>Qty</span><input type="number" data-k="qty" value="${esc(it.qty??1)}" min="1" step="1" inputmode="numeric"></label>
+ <label class="f"><span>Weight kg (each)</span><input type="number" data-k="wKg" value="${it.wKg??''}" step="any" min="0" inputmode="decimal" class="${it.wKg==null?'bad-in':''}" placeholder="from manifest"></label></div>
+ <span class="hint">Measurement L × W × H</span><div class="dimrow"><input type="number" data-k="l" value="${it.dims?.l??''}" step="any" min="0" inputmode="decimal" placeholder="L"><span>×</span><input type="number" data-k="w" value="${it.dims?.w??''}" step="any" min="0" inputmode="decimal" placeholder="W"><span>×</span><input type="number" data-k="h" value="${it.dims?.h??''}" step="any" min="0" inputmode="decimal" placeholder="H"><select data-k="u">${DIMU.map(u=>`<option ${((it.dims?.u||'m')===u)?'selected':''}>${u}</option>`).join('')}</select></div></div>`;
+ dlg(`<h3>📄 Check the manifest${d.ocr?' — filled in from the photo':''}</h3>
+ ${msg||''}${d.ocr?'<div class="note">⚠ Read automatically — check every line against the paper and correct anything wrong. Weights are taken from the manifest only, never guessed.</div>':''}
+ ${d.img?`<details class="mfph" open><summary>🖼 Manifest photo (tap to hide)</summary><img src="${d.img}" class="mfimg"></details>`:''}
+ <div class="seg" id="mfDir" style="margin:8px 0"><button type="button" class="IN ${d.dir==='IN'?'on':''}" data-v="IN">↓ IN</button><button type="button" class="OUT ${d.dir==='OUT'?'on':''}" data-v="OUT">↑ OUT</button></div>
+ <div class="form"><label class="f"><span>Manifest number</span><input type="text" id="mfNo" value="${esc(d.no)}"></label><label class="f"><span>Trip no.</span><input type="text" id="mfTrip" value="${esc(d.trip)}"></label>
+ <label class="f"><span>Date</span><input type="text" id="mfDate" value="${esc(d.date)}" placeholder="23/Nov/26"></label><label class="f"><span>From</span><input type="text" id="mfFrom" value="${esc(d.from)}" list="dl-areas2"></label><label class="f"><span>To (rig / platform / boat)</span><input type="text" id="mfTo" value="${esc(d.to)}"></label></div>
+ <h3 style="margin:14px 0 4px">Cargo lines (${d.items.length})</h3><div id="mfT">${d.items.map(row).join('')}</div>
+ <p class="hint">Measurements in metres (m), centimetres (cm) or feet (ft). Leave the weight blank if it is not on the manifest — the lift will be flagged until it is entered.</p>
+ <p class="hint" id="mfMsg"></p>
+ <div class="actions"><button class="btn" type="button" id="mfAdd">+ Add line</button><button class="btn ok" type="button" id="mfSave">Save manifest</button>${d.id?'<button class="btn danger" type="button" id="mfDel">🗑 Delete manifest</button>':''}<button class="btn" type="button" onclick="closeDlg()">Back</button></div>
+ <datalist id="dl-areas2">${[...new Set(S.ops.flatMap(z=>z.areas.map(a=>a.name)))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,true);
+ const keep=()=>{d.no=$('mfNo').value.trim();d.trip=$('mfTrip').value.trim();d.date=$('mfDate').value.trim();d.from=$('mfFrom').value.trim();d.to=$('mfTo').value.trim();
+  $('mfT').querySelectorAll('.mfrow[data-i]').forEach(tr=>{const it=d.items[+tr.dataset.i];const g=k=>tr.querySelector(`[data-k="${k}"]`).value.trim();const pn=k=>{const n=num(g(k));return n!=null&&n>0?n:null};
+   it.qty=num(g('qty'));it.desc=g('desc');it.unit=g('unit');it.serial=g('serial');it.cat=g('cat');const dm={l:pn('l'),w:pn('w'),h:pn('h'),u:g('u')};it.dims=[dm.l,dm.w,dm.h].some(v=>v!=null)?dm:null;
+   const w=g('wKg').replace(/,/g,'');it.wRaw=w;it.wKg=w===''?null:(isFinite(+w)&&+w>0?+w:NaN)})};
+ $('mfDir').querySelectorAll('button').forEach(b=>b.onclick=()=>{d.dir=b.dataset.v;$('mfDir').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+ $('mfT').querySelectorAll('[data-k="cat"]').forEach(s=>s.onchange=()=>s.classList.toggle('bad-in',!s.value));
+ $('mfT').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{keep();d.items.splice(+b.dataset.del,1);mfTable()});
+ $('mfAdd').onclick=()=>{keep();d.items.push(mfBlank());mfTable()};
+ if($('mfDel'))$('mfDel').onclick=()=>{keep();const m=S.manifests.find(x=>x.id===d.id);ask('Delete manifest '+esc(m.no||'')+'?','🗑 Delete manifest',why=>{m.void=true;m.voidReason=why;m.voidBy=ME.name;m.voidAt=stamp();logAudit('manifest',m.no||m.id,'Manifest deleted',why,[]);save();refresh();toast('Manifest deleted. Lifts already recorded stay.');return true},{reason:true,danger:true})};
+ $('mfSave').onclick=async()=>{keep();const m=t=>$('mfMsg').innerHTML='<span class="miss">'+t+'</span>';
+  if(!d.items.length)return m('Add at least one cargo line.');
+  for(let i=0;i<d.items.length;i++){const it=d.items[i];if(!(it.qty>=1&&Number.isInteger(it.qty)))return m('Line '+(i+1)+': quantity must be a whole number.');if(!it.cat)return m('Line '+(i+1)+': choose the cargo type.');if(Number.isNaN(it.wKg))return m('Line '+(i+1)+': weight must be a number (kg), or blank.');if(!it.desc&&!it.unit&&!it.serial)return m('Line '+(i+1)+': enter a description, CCU / unit no. or serial.')}
+  S.manifests=S.manifests||[];let rec=d.id?S.manifests.find(x=>x.id===d.id):null;const items=d.items.map(({wRaw,...it})=>it);
+  if(d.img&&(!rec||d.imgNew)){const pid='mf-'+uid();await SIG.put(pid,d.img);d.photo=pid}
+  const f={dir:d.dir,no:d.no,trip:d.trip,date:d.date,from:d.from,to:d.to,items,photo:d.photo||rec?.photo||null,ocr:!!d.ocr};
+  if(rec){const before=JSON.stringify(rec.items)+rec.no+rec.dir;Object.assign(rec,f,{updatedBy:ME.name,updatedAt:stamp()});if(before!==JSON.stringify(rec.items)+rec.no+rec.dir)logAudit('manifest',rec.no||rec.id,'Manifest edited','',[])}
+  else{rec=Object.assign({id:uid(),opId:d.opId,areaId:d.areaId,createdBy:ME.name,createdAt:stamp()},f);S.manifests.push(rec);logAudit('manifest',rec.no||rec.id,'Manifest added',(rec.ocr?'read from photo, checked by ':'typed by ')+ME.name+' — '+items.length+' line(s)',[])}
+  save();closeDlg();MFD=null;refresh();toast('Manifest saved — '+items.length+' cargo line(s). Tick each one as it '+(rec.dir==='IN'?'lands.':'is lifted.'))}}
+async function mfEdit(id){const m=S.manifests.find(x=>x.id===id);MFD={id:m.id,opId:m.opId,areaId:m.areaId,dir:m.dir,no:m.no,trip:m.trip,date:m.date,from:m.from,to:m.to,photo:m.photo,img:m.photo?await SIG.get(m.photo):null,items:m.items.map(i=>({...i,dims:i.dims?{...i.dims}:null}))};mfTable()}
+function mfLift(mid,k){const m=S.manifests.find(x=>x.id===mid),it=m.items[k];
+ liftSheet(m.dir,null,{mf:m.id,k,no:m.no,cat:it.cat,unit:it.unit||it.serial||'',qty:it.qty||1,w:it.wKg??'',dims:it.dims,remarks:it.desc||''})}
+
+LABEL.dim='Measurement';
 </script>
 </body>
 </html>
